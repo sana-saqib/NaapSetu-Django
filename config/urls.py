@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
-
+from accounts.views import customer_dashboard, tailor_dashboard
 from accounts.forms import EmailAuthenticationForm
 from accounts.views import dashboard
 
