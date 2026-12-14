@@ -1,0 +1,6 @@
+<h1>Welcome, {{ request.user.name }}</h1>
+<p>Role: {{ request.user.get_role_display }}</p>
+<form method="post" action="{% url 'logout' %}">
+  {% csrf_token %}
+  <button type="submit">Log out</button>
+</form>
