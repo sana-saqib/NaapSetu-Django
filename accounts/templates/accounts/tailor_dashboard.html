@@ -1,0 +1,40 @@
+<h1>Tailor dashboard</h1>
+
+<h2>Shop profile</h2>
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="form_type" value="profile">
+  {{ profile_form.as_p }}
+  <button type="submit">Save shop profile</button>
+</form>
+
+{% if profile %}
+  <h2>Services</h2>
+  <ul>
+    {% for service in services %}
+      <li>
+        {{ service.garment_type }} —
+        {{ service.base_price }} —
+        {{ service.avg_days }} days
+        {% if service.is_enabled %}(active){% else %}(disabled){% endif %}
+      </li>
+    {% empty %}
+      <li>No services added yet.</li>
+    {% endfor %}
+  </ul>
+
+  <h2>Add a service</h2>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="form_type" value="service">
+    {{ service_form.as_p }}
+    <button type="submit">Add service</button>
+  </form>
+{% else %}
+  <p>Save your shop profile before adding services.</p>
+{% endif %}
+
+<form method="post" action="{% url 'logout' %}">
+  {% csrf_token %}
+  <button type="submit">Log out</button>
+</form>
