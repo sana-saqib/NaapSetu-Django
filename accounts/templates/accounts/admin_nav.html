@@ -1,0 +1,12 @@
+<aside class="admin-sidebar">
+    <a class="admin-wordmark" href="/admin/dashboard/">NaapSetu</a>
+    <nav aria-label="Admin navigation">
+        {% for key,label,url,icon in navigation %}
+<a href="{{ url }}" {% if section == key %}aria-current="page"{% endif %}><span aria-hidden="true">{{ icon }}</span>{{ label }}</a>
+{% endfor %}
+    </nav>
+    <form method="post" action="/accounts/logout/" class="admin-signout">
+        {% csrf_token %}
+        <button type="submit"><span aria-hidden="true">↪</span>Sign out</button>
+    </form>
+</aside>

@@ -1,0 +1,32 @@
+{% load static shop %}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tailoring specializations | NaapSetu</title>
+<link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+<link rel="stylesheet" href="{% static 'assets/css/tailor-navigation.css' %}">
+<link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+<link rel="stylesheet" href="{% static 'assets/css/tailor-services.css' %}"></head>
+<body class="tailor-services-page"><a class="skip-link" href="#main">Skip to specializations</a>
+<div class="tailor-dashboard-shell">
+{% include "accounts/tailor_nav.html" %}
+<main class="tailor-services-main" id="main">
+<header class="services-page-heading">
+    <p class="tailor-eyebrow">Your boutique</p>
+    <h1>Tailoring specializations</h1>
+    <p>Choose whether your shop stitches women’s wear, men’s wear, or both. Customers can request a complete outfit, individual garments, or any combination within your chosen category.</p>
+</header>
+{% if saved %}<p role="status">Your tailoring specializations were saved.</p>{% endif %}
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="/tailor/services/" class="specialization-form">
+{% csrf_token %}
+{% for key, meta in choicesMeta.items %}
+<label class="specialization-choice">
+<input type="radio" name="specialization_mode" value="{{ key }}"{% if selectedMode == key %} checked{% else %}{% endif %} required>
+<span><strong>{{ meta.title }}</strong><small>{{ meta.desc }}</small></span>
+</label>
+{% endfor %}
+<p class="specialization-hint">Prices and completion dates are provided through individual quotations after you review each customer's design, measurements, and fabric preferences.</p>
+<button type="submit">Save specializations →</button>
+</form>
+<section class="specialization-history"><h2>Previous service records</h2>
+<p>Earlier garment-specific services are preserved in your existing requests and orders, but they are no longer offered for new stitching requests.</p></section>
+</main></div><script src="{% static 'assets/js/usability.js' %}" defer></script></body></html>

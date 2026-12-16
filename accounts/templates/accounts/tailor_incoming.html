@@ -1,0 +1,248 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if selectedRequest %}Request details{% else %}Incoming requests{% endif %} | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailor-navigation.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailor-requests.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="tailor-requests-page">
+    <a class="skip-link" href="#main">Skip to requests</a>
+    <div class="tailor-dashboard-shell">
+    {% include "accounts/tailor_nav.html" %}
+    <main id="main" class="tailor-requests-main">
+        {% if selectedRequest %}
+            <a class="request-back-link tailor-back-link" href="/tailor/requests/">All incoming requests</a>
+            <header class="request-page-heading">
+                <div><p class="requests-eyebrow">Review and respond</p><h1>Request detail &amp; quotation</h1><p>Check the customer’s requirements before preparing a price and completion date.</p></div>
+                <span class="request-state status-{{ selectedRequest.status }}">{{ selectedRequest.status|human }}</span>
+            </header>
+
+        {% if successMessage %}
+            <p class="request-alert request-success" role="status">{{ successMessage }}</p>
+        {% endif %}
+
+        {% if errors.form %}
+            <p class="request-alert request-error" role="alert">{{ errors.form }}</p>
+        {% endif %}
+
+            <div class="request-detail-layout">
+                <div class="request-detail-content">
+                    <section class="request-detail-card" aria-labelledby="customer-summary-title">
+                        <div class="request-card-title"><span class="request-card-icon" aria-hidden="true">▤</span><div><p class="requests-eyebrow">Request #{{ selectedRequest.request_id }}</p><h2 id="customer-summary-title">Customer request summary</h2></div></div>
+                        <dl class="request-summary-facts">
+                            <div><dt>Customer</dt><dd>{{ selectedRequest.customer_name }}</dd></div>
+                            <div><dt>Service</dt><dd>{{ selectedRequest.garment_type }}</dd></div>
+                            <div><dt>Requested on</dt><dd><time datetime="{{ selectedRequest.created_at }}">{{ selectedRequest.created_at|date:"M j, Y" }}</time></dd></div>
+                            {% if selectedRequest.pickup_address == None %}
+                                <div><dt>Fabric</dt><dd>{% if selectedRequest.fabric_source == 'tailor' %}Tailor to arrange fabric{% else %}Customer will provide fabric{% endif %}</dd></div>
+                            {% endif %}
+                        </dl>
+                    </section>
+
+                    <section class="request-detail-card" aria-labelledby="style-notes-title">
+                        <div class="request-card-title"><span class="request-card-icon" aria-hidden="true">✂</span><div><p class="requests-eyebrow">Customer preferences</p><h2 id="style-notes-title">Style &amp; fabric notes</h2></div></div>
+                        {% if not pricingOutfits %}
+                        {% if selectedRequest.style_id and selectedRequest.style_name %}
+                            <h3 class="request-style-name">{{ selectedRequest.style_name }}</h3>
+
+                            {% if stylePreferences %}
+                                <dl class="request-style-facts">
+                                    {% for preference, value in stylePreferences.items %}
+                                        <div><dt>{{ preference|human }}</dt><dd>{{ value }}</dd></div>
+                                    {% endfor %}
+                                </dl>
+                            {% else %}
+                                <p class="request-muted">No preferences were saved in this style profile.</p>
+                            {% endif %}
+                        {% else %}
+                            <p class="request-muted">The customer didn’t select a saved style profile.</p>
+                        {% endif %}
+                        {% endif %}
+
+                        {% for outfit in requestOutfits %}
+                            <section class="request-outfit-card">
+                                <header>
+                                    <h3>Outfit {{ outfit.position }}</h3>
+                                    <p>{{ outfit.stitching_details|linebreaksbr }}</p>
+                                </header>
+                                <div class="request-outfit-section">
+                                    <h4>Saved style</h4>
+                                    <p>{{ outfit.style_name|default:'No saved style' }}</p>
+
+                                    {% if outfit.preferences %}
+                                        <dl class="request-style-facts">
+                                            {% for key, value in outfit.preferences.items %}
+                                                <div><dt>{{ key|human }}</dt><dd>{{ value }}</dd></div>
+                                            {% endfor %}
+                                        </dl>
+                                    {% endif %}
+                                </div>
+                                <div class="request-outfit-section">
+                                <h4>Shared measurements</h4>
+                                {% if outfit.shared == 1 %}
+
+                                    <p>{{ outfit.profile_name }} · Saved {{ outfit.measurement_saved_at|date:"M j, Y" }}</p>
+                                    <dl class="measurement-grid">
+                                        {% for measurement in outfit.measurements %}
+                                            <div><dt>{{ measurement.measurement_name }}</dt><dd>{{ measurement.value_cm }} cm</dd></div>
+                                        {% endfor %}
+                                    </dl>
+                                {% else %}<p>Measurements not shared.</p>{% endif %}
+                                </div>
+                            </section>
+                        {% endfor %}
+                        {% if not requestOutfits and selectedRequest.stitching_details %}
+                        <div class="request-fabric-note"><strong>Requested garments and styling</strong><p>{{ selectedRequest.stitching_details|linebreaksbr }}</p></div>
+                        {% endif %}
+                        {% if selectedRequest.fabric_source == 'tailor' and fabricDetails %}
+                        <div class="request-fabric-note"><strong>Preferred fabric</strong><p>Type: {{ selectedRequest.fabric_type|default:'Not specified' }} · Colour: {{ selectedRequest.fabric_color|default:'Not specified' }}</p>
+                        {% if selectedRequest.fabric_preferences %}<p>{{ selectedRequest.fabric_preferences|linebreaksbr }}</p>{% endif %}</div>
+                        {% endif %}
+                        {% if selectedRequest.reference_image_path %}
+                        <div class="request-fabric-note"><strong>Styling reference</strong><p><a href="/reference-image/?request_id={{ selectedRequest.request_id }}" target="_blank" rel="noopener">Open reference image</a></p>
+                        <img src="/reference-image/?request_id={{ selectedRequest.request_id }}" alt="Customer's reference design" style="max-width:100%;max-height:360px;object-fit:contain;" loading="lazy"></div>
+                        {% endif %}
+                    </section>
+
+                    {% if not requestOutfits %}
+                    <section class="request-detail-card" aria-labelledby="measurements-title">
+                        <div class="request-card-title"><span class="request-card-icon" aria-hidden="true">⌁</span><div><p class="requests-eyebrow">Measurement access</p><h2 id="measurements-title">Permitted measurements</h2></div></div>
+                        {% if selectedRequest.active_permission_id and sharedMeasurements %}
+
+                            <p class="measurement-version">{{ measurementProfile.profile_name }}{% if measurementProfile.version_created_at %} · Last updated {{ measurementProfile.version_created_at|date:"M j, Y" }}{% endif %}</p>
+
+                            {% if measurementValues %}
+                                <dl class="measurement-grid">
+                                    {% for measurement in measurementValues %}
+                                        <div><dt>{{ measurement.measurement_name }}</dt><dd>{{ measurement.value_cm }} cm</dd></div>
+                                    {% endfor %}
+                                </dl>
+                            {% else %}
+                                <p class="request-muted">This profile has no saved measurement values yet.</p>
+                            {% endif %}
+                            <a class="request-secondary-link" href="/tailor/measurements/?profile_id={{ selectedRequest.profile_id }}">Open shared measurement profile <span aria-hidden="true">→</span></a>
+                        {% else %}
+                            <p class="request-permission-note">The customer hasn’t granted your shop permission to view this measurement profile. You can still review the other request details.</p>
+                        {% endif %}
+                    </section>
+                    {% endif %}
+                </div>
+
+                <aside class="quotation-panel" aria-labelledby="quotation-title">
+                    <p class="requests-eyebrow">Your response</p>
+                    <h2 id="quotation-title">{% if selectedRequest.status == 'pending' %}Quotation details{% else %}Revised quotation{% endif %}</h2>
+                    <p class="quotation-intro">Set your price and the date you expect to complete this garment.</p>
+                    {% if selectedRequest.pickup_address %}
+                        <div class="request-fabric-note">
+                            <strong>Pickup address</strong>
+                            <p>{{ selectedRequest.pickup_address|linebreaksbr }}</p>
+                            {% if selectedRequest.pickup_phone %}
+                                <p><strong>Pickup contact:</strong> {{ selectedRequest.pickup_phone }}</p>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    {% if selectedRequest.status == 'quoted' %}
+
+                        {% if quoteResponse and quoteResponse.status == 'revision_requested' and quoteResponse.revision_note %}
+                            <div class="request-fabric-note">
+                                <strong>What the customer would like changed</strong>
+                                <p>{{ quoteResponse.revision_note|linebreaksbr }}</p>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                    {% if shopAtCapacity %}
+                        <p class="request-muted">Your shop is at capacity. Finish an active order before sending this quotation.</p>
+                    {% elif selectedRequest.status == 'pending' or selectedRequest.status == 'quoted' %}
+                        <form class="quotation-form" method="post" action="/tailor/requests/?request_id={{ selectedRequest.request_id }}" novalidate>
+                            {% csrf_token %}
+                            <input type="hidden" name="request_id" value="{{ selectedRequest.request_id }}">
+                            <div class="quotation-field">
+                                {% if not pricingOutfits %}
+                                <label for="amount">Price (PKR) <span class="field-required" aria-hidden="true">*</span><span class="visually-hidden"> (required)</span></label>
+                                <div class="price-input"><span aria-hidden="true">PKR</span><input id="amount" name="amount" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" required value="{{ values.amount }}" placeholder="e.g. 4,500"></div>
+                                {% else %}
+                                    {% for outfit in pricingOutfits %}
+                                        <label for="outfit-price-{{ outfit.pk }}">Outfit {{ outfit.position }} stitching (PKR)</label>
+                                        <div class="price-input"><span aria-hidden="true">PKR</span><input id="outfit-price-{{ outfit.pk }}" name="outfit_prices[{{ outfit.pk }}]" type="number" min="0.01" max="99999999.99" step="0.01" required value="{{ outfit.input }}"></div>
+                                        {% if outfit.error %}<p class="quotation-field-error" role="alert">{{ outfit.error }}</p>{% endif %}
+                                    {% endfor %}
+                                    <label for="pickup-fee">Pickup fee (PKR)</label>
+                                    <div class="price-input"><span aria-hidden="true">PKR</span><input id="pickup-fee" name="pickup_fee" type="number" min="0" max="99999999.99" step="0.01" required value="{{ pickupInput }}"></div>
+                                    {% if errors.pickup_fee %}<p class="quotation-field-error" role="alert">{{ errors.pickup_fee }}</p>{% endif %}
+                                {% endif %}
+                                {% if errors.amount %}<p class="quotation-field-error" role="alert">{{ errors.amount }}</p>{% endif %}
+                            </div>
+                            <div class="quotation-field">
+                                <label for="deadline">Delivery date <span class="field-required" aria-hidden="true">*</span><span class="visually-hidden"> (required)</span></label>
+                                <input id="deadline" name="deadline" type="date" min="{{ today|date:'Y-m-d' }}" required value="{{ values.deadline }}">
+                                {% if errors.deadline %}<p class="quotation-field-error" role="alert">{{ errors.deadline }}</p>{% endif %}
+                            </div>
+                            <p class="quotation-footnote"><span aria-hidden="true">ⓘ</span> An order is created only after the customer accepts your quotation.</p>
+                            <button class="button quotation-submit" type="submit">{% if selectedRequest.status == 'pending' %}Send quotation{% else %}Send revised quotation{% endif %}<span aria-hidden="true">→</span></button>
+                        </form>
+                    {% else %}
+                        <p class="request-muted">This request is no longer awaiting a quotation.</p>
+                    {% endif %}
+                </aside>
+            </div>
+        {% else %}
+            <header class="request-page-heading">
+                <div><p class="requests-eyebrow">Tailor workspace</p><h1>Incoming requests</h1><p>Review customer requirements and prepare your quotations.</p></div>
+                <span class="incoming-count">{{ requests|length }} awaiting response</span>
+            </header>
+            {% if closedRequests and closedRequests.0.tailor_decline_dismissed_at == None %}
+                <aside class="declined-quote-notice" aria-labelledby="declined-quote-title">
+                    <div>
+                        <h2 id="declined-quote-title">Quotation declined</h2>
+                        <p>{{ closedRequests.0.customer_name }} declined the quotation for request #{{ closedRequests.0.request_id }}. No action needed.</p>
+                    </div>
+                    <a class="ui-secondary-action" href="#closed-requests">View closed requests</a>
+                    <form method="post" action="/tailor/requests/">
+                        {% csrf_token %}
+                        <input type="hidden" name="dismiss_decline_id" value="{{ closedRequests.0.quotation_id }}">
+                        <button class="outline-button" type="submit">Dismiss</button>
+                    </form>
+                </aside>
+            {% endif %}
+            {% if successMessage %}<p class="request-alert request-success" role="status">{{ successMessage }}</p>{% endif %}
+            {% if errors.form %}<p class="request-alert request-error" role="alert">{{ errors.form }}</p>{% endif %}
+            {% if not requests %}
+                <section class="requests-empty" aria-labelledby="requests-empty-title"><span class="requests-empty-mark" aria-hidden="true">✓</span><h2 id="requests-empty-title">You’re all caught up</h2><p>No requests are currently awaiting a quotation or revision.</p><a class="tailor-return-link ui-secondary-action" href="/tailor/dashboard/">Return to dashboard</a></section>
+            {% else %}
+                <section class="incoming-request-list" aria-label="Incoming requests">
+                    {% for request in requests %}
+                        <article class="incoming-request-card">
+                            <div class="incoming-request-main">
+                                <div class="incoming-request-avatar" aria-hidden="true">{{ request.customer_name|first|upper }}</div>
+                                <div><p class="requests-eyebrow">Request #{{ request.request_id }}</p><h2>{{ request.customer_name }}</h2><p class="incoming-request-service">{{ request.garment_type }}</p></div>
+                            </div>
+                            <div class="incoming-request-meta"><span class="request-state status-{{ request.status }}">{% if request.status == 'pending' %}Awaiting quotation{% else %}Revision requested{% endif %}</span><span>Sent {{ request.created_at|date:"M j, Y" }}</span><span>{% if request.fabric_source == 'tailor' %}Tailor-arranged fabric{% else %}Customer-supplied fabric{% endif %}</span></div>
+                            <a class="button incoming-request-action" href="/tailor/requests/?request_id={{ request.request_id }}">Review request <span aria-hidden="true">→</span></a>
+                        </article>
+                    {% endfor %}
+                </section>
+            {% endif %}
+            {% if closedRequests %}
+                <section class="request-detail-card closed-requests" id="closed-requests" aria-labelledby="closed-requests-title">
+                    <h2 id="closed-requests-title">Closed requests</h2>
+                    <ul class="closed-request-list">
+                        {% for closed in closedRequests %}
+                            <li>
+                                <div><strong>Request #{{ closed.request_id }}</strong><p>{{ closed.customer_name }} · {{ closed.garment_type }}</p></div>
+                                <span class="closed-request-status">Quotation declined</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+        {% endif %}
+    </main>
+    </div>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{% load static shop %}
+<section class="{% if tailor %}order-detail-card{% else %}order-information-card{% endif %}">
+        <h3>Outfits in this order</h3>
+        {% for outfit in outfits %}
+            <div class="order-outfit-item">
+            <h4>Outfit {{ outfit.position }}</h4>
+            <p>{{ outfit.stitching_details|linebreaksbr }}</p>
+            <dl class="order-facts">
+                <div><dt>Measurements</dt><dd>
+                    {% if not tailor %}
+                        {{ outfit.profile_name }} · Saved {{ outfit.measurement_saved_at|date:"M j, Y" }}
+                    {% elif outfit.shared == 1 %}
+                        <a href="/tailor/measurements/?order_id={{ orderId }}&amp;outfit_id={{ outfit.outfit_id }}">View order measurements</a>
+                    {% else %}Not shared{% endif %}
+                </dd></div>
+                <div><dt>Saved style</dt><dd>{{ outfit.style_name|default:'No saved style' }}</dd></div>
+                {% if outfit.price %}
+                    <div><dt>Stitching price</dt><dd>PKR {{ outfit.price|money }}</dd></div>
+                {% endif %}
+            </dl>
+            </div>
+        {% endfor %}
+        {% if pickup_fee != None %}<p>Pickup fee for this order: PKR {{ pickup_fee|money }}</p>{% endif %}
+    </section>

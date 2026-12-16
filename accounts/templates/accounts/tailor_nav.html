@@ -1,0 +1,18 @@
+{% load static %}
+<aside class="tailor-sidebar">
+    <a class="tailor-wordmark" href="/tailor/dashboard/">NaapSetu</a>
+    <nav aria-label="Tailor navigation">
+        <a href="/tailor/dashboard/" {% if section == 'dashboard' %}aria-current="page"{% endif %}><span aria-hidden="true">⌂</span>Dashboard{% if badges.dashboard %}<span class="nav-unread" aria-label="{{ badges.dashboard }} unread updates">{% if badges.dashboard > 99 %}99{% else %}{{ badges.dashboard }}{% endif %}</span>{% endif %}</a>
+<a href="/tailor/requests/" {% if section == 'requests' %}aria-current="page"{% endif %}><span aria-hidden="true">▤</span>Requests{% if badges.requests %}<span class="nav-unread" aria-label="{{ badges.requests }} unread updates">{% if badges.requests > 99 %}99{% else %}{{ badges.requests }}{% endif %}</span>{% endif %}</a>
+<a href="/tailor/orders/" {% if section == 'orders' %}aria-current="page"{% endif %}><span aria-hidden="true">□</span>Orders{% if badges.orders %}<span class="nav-unread" aria-label="{{ badges.orders }} unread updates">{% if badges.orders > 99 %}99{% else %}{{ badges.orders }}{% endif %}</span>{% endif %}</a>
+<a href="/tailor/alterations/" {% if section == 'alterations' %}aria-current="page"{% endif %}><span aria-hidden="true">↻</span>Alterations{% if badges.alterations %}<span class="nav-unread" aria-label="{{ badges.alterations }} unread updates">{% if badges.alterations > 99 %}99{% else %}{{ badges.alterations }}{% endif %}</span>{% endif %}</a>
+<a href="/tailor/services/" {% if section == 'services' %}aria-current="page"{% endif %}><span aria-hidden="true">✂</span>Services{% if badges.services %}<span class="nav-unread" aria-label="{{ badges.services }} unread updates">{% if badges.services > 99 %}99{% else %}{{ badges.services }}{% endif %}</span>{% endif %}</a>
+<a href="/tailor/profile/" {% if section == 'profile' %}aria-current="page"{% endif %}><span aria-hidden="true">◉</span>Profile{% if badges.profile %}<span class="nav-unread" aria-label="{{ badges.profile }} unread updates">{% if badges.profile > 99 %}99{% else %}{{ badges.profile }}{% endif %}</span>{% endif %}</a>
+
+    </nav>
+    <form method="post" action="/accounts/logout/" class="tailor-signout">
+        {% csrf_token %}
+        <button type="submit"><span aria-hidden="true">↪</span>Sign out</button>
+    </form>
+</aside>
+<link rel="stylesheet" href="{% static 'assets/css/activity-badges.css' %}">

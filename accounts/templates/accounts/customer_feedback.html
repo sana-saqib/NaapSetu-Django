@@ -1,0 +1,80 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fit feedback | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/customer.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/feedback.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="customer-page feedback-page">
+    <a class="skip-link" href="#main">Skip to fit feedback</a>
+    <div class="customer-shell">
+        {% include "accounts/customer_nav.html" %}
+        <main id="main" class="customer-main feedback-main">
+            <header class="feedback-heading">
+                <div><p class="eyebrow">After delivery</p><h1>Fit Feedback</h1><p>Tell your tailor how the fit feels on your delivered orders.</p></div>
+            </header>
+        {% if successMessage %}
+            <p class="feedback-alert feedback-success" role="status">{{ successMessage }}</p>
+        {% endif %}
+        {% if errors.form %}
+            <p class="feedback-alert feedback-error" role="alert">{{ errors.form }}</p>
+        {% endif %}
+
+        {% if not orders %}
+            <section class="feedback-empty" aria-labelledby="feedback-empty-title">
+                <span class="feedback-empty-icon" aria-hidden="true">✦</span>
+                <h2 id="feedback-empty-title">Your delivered orders will appear here</h2>
+                <p>Once an order is marked delivered, you can rate the fit and share review notes with your tailor.</p>
+                <a class="outline-button" href="/customer/orders/">View my orders <span aria-hidden="true">→</span></a>
+            </section>
+        {% else %}
+            <section class="feedback-order-list" aria-label="Delivered orders">
+            {% for order in orders %}
+                <article class="feedback-order-card">
+                    <header class="feedback-order-heading">
+                        <div class="feedback-order-icon" aria-hidden="true">□</div>
+                        <div><p class="feedback-eyebrow">Delivered order</p><h2>ORD-{{ order.order_id|stringformat:"04d" }}</h2><p>{{ order.garment_type }} <span aria-hidden="true">·</span> {{ order.shop_name }}</p></div>
+                        <span class="feedback-status">Delivered</span>
+                    </header>
+
+                    <div class="feedback-order-panels">
+                        <section class="feedback-panel" aria-labelledby="fit-feedback-title-{{ order.order_id }}">
+                            <div class="feedback-panel-heading"><span class="feedback-panel-icon" aria-hidden="true">★</span><div><p class="feedback-eyebrow">Your experience</p><h3 id="fit-feedback-title-{{ order.order_id }}">Fit feedback</h3></div></div>
+                            {% if order.feedback_id %}
+                                <div class="saved-feedback-rating" role="img" aria-label="{{ order.rating }} out of 5 stars"><span aria-hidden="true">{% for star in stars %}{% if star <= order.rating %}★{% else %}☆{% endif %}{% endfor %}</span><strong>{{ order.rating }}/5</strong></div>
+                                {% if order.notes and order.notes != '' %}<p class="saved-feedback-notes">{{ order.notes|linebreaksbr }}</p>{% else %}<p class="feedback-muted">No written feedback was added.</p>{% endif %}
+                                <p class="feedback-complete-note"><span aria-hidden="true">✓</span> Feedback submitted</p>
+                            {% else %}
+                                <form class="customer-feedback-form" method="post" action="/customer/feedback/" novalidate>
+                            {% csrf_token %}
+                            <input type="hidden" name="order_id" value="{{ order.order_id }}">
+                            <input type="hidden" name="action" value="save_feedback">
+                                    <fieldset class="fit-rating-fieldset">
+                                        <legend>How does the fit feel? <span class="field-required" aria-hidden="true">*</span><span class="visually-hidden"> (required)</span></legend>
+                                        <div class="fit-rating-options">
+                                            {% for ratingOption in stars %}
+                                                <label class="fit-rating-option"><input type="radio" name="rating" value="{{ ratingOption }}"{% if formValues.rating == ratingOption %} checked{% else %}{% endif %} required><span aria-hidden="true">{% for star in stars %}{% if star <= ratingOption %}★{% else %}☆{% endif %}{% endfor %}</span><small>{{ ratingOption }}</small><span class="visually-hidden">{{ ratingOption }} out of 5 stars</span></label>
+                                            {% endfor %}
+                                        </div>
+                                        {% if errors.rating %}<p class="feedback-field-error" role="alert">{{ errors.rating }}</p>{% endif %}
+                                    </fieldset>
+                                    <div class="feedback-field"><label for="notes-{{ order.order_id }}">Feedback notes <span>(optional)</span></label><textarea id="notes-{{ order.order_id }}" name="notes" maxlength="5000" rows="3" placeholder="Share what fits well or what could be improved">{{ formValues.notes }}</textarea>{% if errors.notes %}<p class="feedback-field-error" role="alert">{{ errors.notes }}</p>{% endif %}</div>
+                                    <button class="button feedback-submit" type="submit">Submit fit feedback <span aria-hidden="true">→</span></button>
+                                </form>
+                            {% endif %}
+                        </section>
+                    </div>
+                </article>
+            {% endfor %}
+            </section>
+        {% endif %}
+        </main>
+    </div>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

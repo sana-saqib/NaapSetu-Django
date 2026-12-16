@@ -1,0 +1,20 @@
+.tailor-services-main { width:min(1120px,100%); margin-inline:auto; padding:1.45rem clamp(1rem,2.5vw,2.25rem) 3rem; }
+.services-page-heading { margin-bottom:1.15rem; max-width:740px; }
+.tailor-eyebrow { margin:0 0 .35rem; color:#9a7131; font-size:.74rem; font-weight:750; letter-spacing:.12em; text-transform:uppercase; }
+.services-page-heading h1,.tailor-services-main h1 { margin:0 0 .45rem; color:#172f40; font:600 clamp(1.7rem,2.6vw,2.2rem)/1.2 Georgia,serif; letter-spacing:-.02em; }
+.services-page-heading > p:last-child,.tailor-services-main > p { margin:0; color:#52616a; font-size:.92rem; line-height:1.55; }
+.tailor-services-main h2 { margin:1.35rem 0 .45rem; color:#183344; font:600 1.2rem Georgia,serif; }
+.tailor-services-main form { width:100%; max-width:740px; border:1px solid #e2ddd3; border-radius:12px; background:#fffdfa; box-shadow:0 3px 10px #182c4209; display:grid; grid-template-columns:1fr; gap:.85rem; padding:1.15rem; }
+.tailor-services-main button { justify-self:start; min-height:42px; padding:.6rem 1.2rem; border:1px solid #a77d36; border-radius:6px; background:linear-gradient(110deg,#b98b42,#d4ae62); color:#142536; font-weight:700; cursor:pointer; }
+.tailor-services-main [role="alert"] { max-width:740px; padding:.75rem .9rem; border:1px solid #dfb9b1; border-radius:8px; background:#fbefec; color:#7b3027; }
+.tailor-services-main [role="status"] { max-width:740px; padding:.75rem .9rem; border:1px solid #b5d2bd; border-radius:8px; background:#edf6ef; color:#28553a; }
+.specialization-choice { display:flex; align-items:flex-start; gap:.95rem; border:1px solid #d8c7a7; border-radius:10px; padding:1rem 1.05rem; background:#fcf9f3; cursor:pointer; transition:border-color .16s ease, background-color .16s ease, box-shadow .16s ease; }
+.specialization-choice:hover { border-color:#b18a4a; background:#f8f0df; }
+.specialization-choice:has(input:checked) { border-color:#9e732c; background:#f5ead3; box-shadow:0 2px 8px #182c4212; }
+.specialization-choice input { width:19px; height:19px; margin-top:.18rem; flex:0 0 19px; accent-color:#9e732c; }
+.specialization-choice span { display:grid; gap:.28rem; }
+.specialization-choice strong { color:#172f40; font-size:.96rem; font-weight:700; }
+.specialization-choice small,.specialization-hint,.specialization-history p { color:#52616a; font-size:.86rem; line-height:1.5; margin:0; }
+.specialization-history { margin-top:1.4rem; max-width:740px; padding:1rem 1.15rem; border:1px solid #e2ddd3; border-radius:11px; background:#fffdfa; }
+.specialization-history h2 { margin-top:0; }
+@media(max-width:600px) { .tailor-services-main { padding-top:1rem; } .tailor-services-main button { width:100%; } }

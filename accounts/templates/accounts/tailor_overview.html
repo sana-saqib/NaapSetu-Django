@@ -1,0 +1,124 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tailor Dashboard | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailor-navigation.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailor-dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="tailor-dashboard-page">
+    <a class="skip-link" href="#main">Skip to dashboard</a>
+    <div class="tailor-dashboard-shell">
+        {% include "accounts/tailor_nav.html" with section="dashboard" %}
+
+
+        <main id="main" class="tailor-dashboard-main">
+            <header class="tailor-dashboard-header">
+                <div>
+                    <p class="dashboard-eyebrow">Tailor workspace</p>
+                    <h1>Welcome, {{ user.name }}</h1>
+                    <p class="dashboard-shop-name">{{ profile.shop_name }} <span aria-hidden="true">·</span> {{ profile.city }}</p>
+                </div>
+                <a class="shop-profile-link" href="/tailor/profile/">Manage shop profile <span aria-hidden="true">→</span></a>
+            </header>
+            {% if dismissError %}<p role="alert">{{ dismissError }}</p>{% endif %}
+            {% if latestFeedback and not latestFeedback.tailor_dismissed_at %}
+                <aside class="dashboard-empty latest-feedback-notice" aria-label="Latest fit feedback">
+                    <span class="empty-icon" aria-hidden="true">★</span>
+                    <div><h3>Latest fit feedback</h3><p>{{ latestFeedback.customer_name }} rated ORD-{{ latestFeedback.order_id|stringformat:"04d" }} {{ latestFeedback.rating }}/5.</p></div>
+                    <a class="ui-secondary-action" href="#recent-feedback-title">View feedback</a>
+                    <form method="post" action="/tailor/dashboard/">
+                        {% csrf_token %}
+                        <input type="hidden" name="dismiss_feedback_id" value="{{ latestFeedback.feedback_id }}">
+                        <button type="submit">Dismiss</button>
+                    </form>
+                </aside>
+            {% endif %}
+
+            <section class="tailor-dashboard-stats" aria-label="Shop overview">
+                <a class="tailor-stat-card" href="/tailor/requests/">
+                    <span class="stat-icon stat-icon-requests" aria-hidden="true">▤</span>
+                    <span class="stat-copy"><span class="stat-label">New requests</span><strong>{{ newRequestCount }}</strong><span class="stat-caption">Awaiting your quotation</span></span>
+                    <span class="stat-arrow" aria-hidden="true">→</span>
+                </a>
+                <a class="tailor-stat-card" href="/tailor/orders/">
+                    <span class="stat-icon stat-icon-orders" aria-hidden="true">□</span>
+                    <span class="stat-copy"><span class="stat-label">Active orders</span><strong>{{ activeOrderCount }}<span class="stat-capacity"> / {{ orderCapacity }}</span></strong><span class="stat-caption">Current shop capacity</span></span>
+                    <span class="stat-arrow" aria-hidden="true">→</span>
+                </a>
+                <a class="tailor-stat-card" href="#due-soon-orders">
+                    <span class="stat-icon stat-icon-due" aria-hidden="true">◷</span>
+                    <span class="stat-copy"><span class="stat-label">Overdue orders</span><strong>{{ dueSoonOrderCount }}</strong><span class="stat-caption">Active orders past their delivery date</span></span>
+                    <span class="stat-arrow" aria-hidden="true">→</span>
+                </a>
+            </section>
+
+            <section id="due-soon-orders" class="due-soon-section" aria-labelledby="due-soon-title">
+                <header class="due-soon-heading">
+                    <div><h2 id="due-soon-title">Overdue orders</h2></div>
+                    <a href="/tailor/orders/">View all orders <span aria-hidden="true">→</span></a>
+                </header>
+                {% if not dueSoonOrders %}
+                    <div class="dashboard-empty">
+                        <span class="empty-icon" aria-hidden="true">✓</span>
+                        <div><h3>No overdue orders</h3><p>No active orders are past their delivery date.</p></div>
+                    </div>
+                {% else %}
+                    <div class="due-soon-table-wrap">
+                        <table class="due-soon-table">
+                            <caption class="visually-hidden">Active orders past their delivery date</caption>
+                            <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Service</th><th scope="col">Due date</th><th scope="col">Status</th></tr></thead>
+                            <tbody>
+                                {% for order in dueSoonOrders %}
+                                    <tr>
+                                        <td data-label="Order"><a class="order-link" href="/tailor/orders/?order_id={{ order.order_id }}">ORD-{{ order.order_id|stringformat:"04d" }}</a></td>
+                                        <td data-label="Customer">{{ order.customer_name }}</td>
+                                        <td data-label="Service">{{ order.garment_type }}</td>
+                                        <td data-label="Due date">{% if not order.deadline %}<span class="deadline-missing">Not set</span>{% else %}{{ order.deadline|date:"M j, Y" }}{% endif %}</td>
+                                        <td data-label="Status"><span class="overdue-order-label">Overdue</span> · {{ order.status|title }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </section>
+
+            {% if recentFeedback %}
+                <section class="due-soon-section feedback-summary-section" aria-labelledby="recent-feedback-title">
+                    <header class="due-soon-heading">
+                        <div><p class="dashboard-eyebrow">Customer reviews</p><h2 id="recent-feedback-title">Recent Fit Feedback</h2></div>
+                        <a href="/tailor/orders/?view=completed">View completed orders <span aria-hidden="true">→</span></a>
+                    </header>
+                    <div class="feedback-cards-list">
+                        {% for fb in recentFeedback %}
+                            <article class="tailor-feedback-card">
+                                <div class="tailor-feedback-top">
+                                    <a class="order-link" href="/tailor/orders/?view=completed&amp;order_id={{ fb.order_id }}">ORD-{{ fb.order_id|stringformat:"04d" }}</a>
+                                    <span class="tailor-feedback-meta">{{ fb.customer_name }} · {{ fb.garment_type }}</span>
+                                    <span class="tailor-feedback-stars" aria-label="{{ fb.rating }} out of 5 stars">{% for i in "12345" %}{% if forloop.counter <= fb.rating %}★{% else %}☆{% endif %}{% endfor %} <strong>{{ fb.rating }}/5</strong></span>
+                                </div>
+                                {% if fb.notes %}
+                                    <p class="tailor-feedback-notes">{{ fb.notes|linebreaksbr }}</p>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+
+            <section class="dashboard-quick-links" aria-label="Shop management">
+                <a href="/tailor/requests/"><span aria-hidden="true">▤</span><span><strong>Incoming requests</strong><small>Review customer requests and send quotations</small></span><span aria-hidden="true">→</span></a>
+                <a href="/tailor/orders/"><span aria-hidden="true">□</span><span><strong>Manage orders</strong><small>Record fabric and update stitching progress</small></span><span aria-hidden="true">→</span></a>
+                <a href="/tailor/services/"><span aria-hidden="true">✂</span><span><strong>Services</strong><small>Manage the garments and prices you offer</small></span><span aria-hidden="true">→</span></a>
+                <a href="/tailor/profile/"><span aria-hidden="true">◉</span><span><strong>Shop profile</strong><small>Update your shop details and order capacity</small></span><span aria-hidden="true">→</span></a>
+            </section>
+        </main>
+    </div>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

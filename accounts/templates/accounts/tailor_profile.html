@@ -1,0 +1,95 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if profile == None %}Create shop profile{% else %}Edit shop profile{% endif %} | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailor-navigation.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailor-profile.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="tailor-profile-page">
+    <a class="skip-link" href="#main">Skip to shop profile</a>
+    <div class="tailor-dashboard-shell">
+    {% include "accounts/tailor_nav.html" %}
+    <main id="main" class="profile-main">
+        <header class="profile-heading">
+            <p class="profile-eyebrow">Your shop on NaapSetu</p>
+            <h1>{% if profile == None %}Create your shop profile{% else %}Shop profile{% endif %}</h1>
+            <p>Set the details customers see and the number of active orders your shop can handle.</p>
+        </header>
+
+        {% if successMessage %}
+            <p class="profile-message profile-success" role="status">{{ successMessage }}</p>
+            {% if profile %}
+                <p class="profile-next-step"><strong>Next step:</strong> add at least one service before customers can find your shop. <a class="ui-secondary-action" href="/tailor/services/">Add services →</a></p>
+            {% endif %}
+        {% endif %}
+
+        {% if errors.form %}
+            <p class="profile-message profile-error" role="alert">{{ errors.form }}</p>
+        {% endif %}
+
+        <div class="profile-layout">
+            <section class="profile-form-card" aria-labelledby="profile-form-title">
+                <div class="profile-card-heading">
+                    <span class="profile-heading-icon" aria-hidden="true">✂</span>
+                    <div><h2 id="profile-form-title">Shop details</h2><p>Keep your public shop information up to date.</p></div>
+                </div>
+                <form method="post" action="/tailor/profile/" class="shop-profile-form" novalidate>
+                    {% csrf_token %}
+
+                    <div class="profile-field profile-field-wide">
+                        <label for="shop_name">Shop name</label>
+                        <input id="shop_name" name="shop_name" type="text" maxlength="120" required value="{{ values.shop_name }}" placeholder="e.g. Thread &amp; Needle Studio" autocomplete="organization">
+                        {% if errors.shop_name %}<p class="profile-field-error" role="alert">{{ errors.shop_name }}</p>{% endif %}
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="city">City</label>
+                        <select id="city" name="city" required>
+                            <option value="">Select a city</option>
+                            {% for city in cities %}
+                                <option value="{{ city }}"{% if values.city == city %} selected{% else %}{% endif %}>{{ city }}</option>
+                            {% endfor %}
+                        </select>
+                        {% if savedCity != '' and selectedCity == '' %}<p class="profile-field-hint">Previously saved city: {{ savedCity }}. Select a supported city to save changes.</p>{% endif %}
+                        {% if errors.city %}<p class="profile-field-error" role="alert">{{ errors.city }}</p>{% endif %}
+                    </div>
+
+                    <div class="profile-field profile-field-wide">
+                        <label for="address">Shop address</label>
+                        <textarea id="address" name="address" maxlength="255" rows="3" required placeholder="Street, area, and a nearby landmark">{{ values.address }}</textarea>
+                        {% if errors.address %}<p class="profile-field-error" role="alert">{{ errors.address }}</p>{% endif %}
+                    </div>
+
+                    <div class="profile-field profile-capacity-field">
+                        <label for="max_active_orders">Maximum active orders</label>
+                        <input id="max_active_orders" name="max_active_orders" type="number" min="1" max="10" step="1" required value="{{ values.max_active_orders }}">
+                        <p class="profile-field-hint">Set how many confirmed, unfinished orders your shop can handle at once (1–10).</p>
+                        {% if profile.max_active_orders > 10 %}<p class="profile-field-hint">Your previous limit was {{ profile.max_active_orders }}. Choose 10 or less to save changes.</p>{% endif %}
+                        {% if errors.max_active_orders %}<p class="profile-field-error" role="alert">{{ errors.max_active_orders }}</p>{% endif %}
+                    </div>
+
+                    <div class="profile-form-actions"><button class="button" type="submit">{% if profile == None %}Create shop profile{% else %}Save profile changes{% endif %}<span aria-hidden="true">→</span></button></div>
+                </form>
+            </section>
+
+            <aside class="profile-preview-card" aria-labelledby="profile-preview-title">
+                <p class="profile-eyebrow">Customer view</p>
+                <h2 id="profile-preview-title">Your shop at a glance</h2>
+                <div class="profile-preview-mark" aria-hidden="true">✂</div>
+                <p class="profile-preview-name">{% if values.shop_name != '' %}{{ values.shop_name }}{% else %}Your shop name{% endif %}</p>
+                <p class="profile-preview-city">{% if values.city != '' %}{{ values.city }}{% else %}Choose your city{% endif %}</p>
+                <p class="profile-preview-address">{% if values.address != '' %}{{ values.address }}{% else %}Your shop address will appear here.{% endif %}</p>
+                <div class="profile-capacity-note"><strong>{{ values.max_active_orders }}</strong><span>active orders at a time</span></div>
+                <p class="profile-preview-hint">Your shop appears to customers when it has at least one service available.</p>
+            </aside>
+        </div>
+    </main>
+    </div>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

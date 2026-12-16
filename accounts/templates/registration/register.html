@@ -1,0 +1,72 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Register | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/account.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="auth-page register-page">
+    <a class="skip-link" href="#main">Skip to form</a>
+    <div class="auth-shell">
+        <aside class="auth-aside" aria-label="NaapSetu">
+            <a class="wordmark" href="/">NaapSetu</a>
+            <h2>Custom stitching.<br>Made simple.</h2>
+            <img src="{% static 'assets/images/home-hero.jpg' %}" alt="Golden brass scissors and measuring tape on navy fabric" width="1536" height="1024">
+        </aside>
+        <main id="main" class="auth-main">
+        {% if created_role %}
+            <header><h1>Account created</h1><p>You can now sign in to NaapSetu.</p></header>
+            <section class="auth-success">
+                <p role="status">Registration successful.</p>
+                {% if created_role == 'tailor' %}
+                <div class="onboarding-note"><strong>Next, set up your tailor profile.</strong><span>Add your shop details and at least one service so customers can find you in Browse Tailors.</span></div>
+                {% endif %}
+                <a class="ui-primary-action" href="{% url 'login' %}">Log in to your account</a>
+            </section>
+        {% else %}
+            <header><h1>Create your NaapSetu account</h1><p>Join as a customer to get custom stitching, or as a tailor to receive stitching requests.</p></header>
+            <form method="post" action="{% url 'register' %}" novalidate>
+                {% csrf_token %}
+                <fieldset class="role-options">
+                    <legend>I am a</legend>
+                    <label><input type="radio" name="role" value="customer" {% if form.role.value == 'customer' %}checked{% endif %}><span>Customer<small>Get custom stitching</small></span></label>
+                    <label><input type="radio" name="role" value="tailor" {% if form.role.value == 'tailor' %}checked{% endif %}><span>Tailor<small>Receive stitching requests</small></span></label>
+                    {% for error in form.role.errors %}<p role="alert">{{ error }}</p>{% endfor %}
+                </fieldset>
+                <div><label for="name">Full name</label>
+                    <input id="name" name="name" type="text" maxlength="100" autocomplete="name" placeholder="Enter your full name" required value="{{ form.name.value|default_if_none:'' }}">
+                    {% for error in form.name.errors %}<p role="alert">{{ error }}</p>{% endfor %}
+                </div>
+                <div><label for="email">Email address</label>
+                    <input id="email" name="email" type="email" maxlength="150" autocomplete="email" placeholder="Enter your email" required value="{{ form.email.value|default_if_none:'' }}">
+                    {% for error in form.email.errors %}<p role="alert">{{ error }}</p>{% endfor %}
+                </div>
+                <div><label for="phone">Phone number (optional)</label>
+                    <input id="phone" name="phone" type="tel" maxlength="20" autocomplete="tel" value="{{ form.phone.value|default_if_none:'' }}">
+                    {% for error in form.phone.errors %}<p role="alert">{{ error }}</p>{% endfor %}
+                </div>
+                <div><label for="password">Password</label><div class="password-field">
+                    <input id="password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Create a password" required>
+                    <button class="password-toggle" type="button" data-toggle-password="password" aria-controls="password" aria-pressed="false" hidden>Show password</button>
+                    </div><p id="password-help">Use 8–72 characters.</p>
+                    {% for error in form.password.errors %}<p role="alert">{{ error }}</p>{% endfor %}
+                </div>
+                <div><label for="password_confirmation">Confirm password</label><div class="password-field">
+                    <input id="password_confirmation" name="password_confirmation" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Re-enter your password" required>
+                    <button class="password-toggle" type="button" data-toggle-password="password_confirmation" aria-controls="password_confirmation" aria-pressed="false" hidden>Show password</button>
+                    </div>{% for error in form.password_confirmation.errors %}<p role="alert">{{ error }}</p>{% endfor %}
+                </div>
+                <button type="submit">Create account</button>
+            </form>
+            <p class="account-switch">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+        {% endif %}
+        </main>
+    </div>
+    <script src="{% static 'assets/js/account.js' %}" defer></script>
+    <script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if orderContext %}Order measurements{% else %}Shared measurements{% endif %} | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailor-navigation.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailor-measurements.css' %}">
+</head>
+<body class="tailor-measurements-page">
+    <a class="skip-link" href="#main">Skip to shared measurements</a>
+    <div class="tailor-dashboard-shell">
+        {% include "accounts/tailor_nav.html" %}
+        <main id="main" class="tailor-measurements-main">
+            <a class="tailor-back-link" href="{{ backHref }}">{{ backLabel }}</a>
+            <header class="measurements-page-heading">
+                <p class="measurements-eyebrow">{% if orderContext %}Saved with this order{% else %}Customer permission active{% endif %}</p>
+                <h1>{% if orderContext %}Order measurements{% else %}Shared measurements{% endif %}</h1>
+                <p>{% if orderContext %}These are the saved measurements linked to this order.{% else %}Review the latest version of a measurement profile shared with your shop.{% endif %}</p>
+            </header>
+
+            <section class="measurements-profile-card" aria-labelledby="profile-name">
+                <div class="measurements-profile-heading">
+                    <span class="measurements-profile-icon" aria-hidden="true">⌁</span>
+                    <div><p class="measurements-eyebrow">Measurement profile</p><h2 id="profile-name">{{ profileName }}</h2></div>
+                </div>
+                <dl class="measurements-summary">
+                    <div><dt>Customer</dt><dd>{% if row.customer_name == None %}Shared customer profile{% else %}{{ row.customer_name }}{% endif %}</dd></div>
+                    <div><dt>Garment</dt><dd>{% if row.garment_type == None %}Profile measurements{% else %}{{ row.garment_type }}{% endif %}</dd></div>
+                    <div><dt>Fit profile</dt><dd>{{ gender|capfirst }}</dd></div>
+                    <div><dt>{% if orderContext %}Saved for this order{% else %}Last updated{% endif %}</dt><dd>{% if versionDate %}<time datetime="{{ versionDate }}">{{ versionDate|date:"M j, Y" }}</time>{% else %}No version saved{% endif %}</dd></div>
+                    {% if orderContext %}<div><dt>Order</dt><dd>ORD-{{ row.order_id|stringformat:"04d" }}</dd></div>{% endif %}
+                </dl>
+            </section>
+
+            <section class="measurements-values-card" aria-labelledby="measurements-title">
+                <header><div><p class="measurements-eyebrow">Saved values</p><h2 id="measurements-title">Measurements</h2></div><span class="measurements-unit">Centimeters</span></header>
+                {% if versionNo == None %}
+                    <p class="measurements-empty">This profile has no saved measurement version yet.</p>
+                {% elif not measurements %}
+                    <p class="measurements-empty">No measurement values are saved in this version.</p>
+                {% else %}
+                    <dl class="measurements-value-grid">
+                        {% for measurement in measurements %}
+                            <div><dt>{{ measurement.name }}</dt><dd>{{ measurement.value_cm }}<span>cm</span></dd></div>
+                        {% endfor %}
+                    </dl>
+                {% endif %}
+            </section>
+            <p class="measurements-permission-note"><span aria-hidden="true">✓</span> The customer has granted your shop access to this profile. Access is checked each time you open it.</p>
+        </main>
+    </div>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

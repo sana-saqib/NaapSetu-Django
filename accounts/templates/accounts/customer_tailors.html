@@ -1,0 +1,113 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Browse Tailors &amp; Services | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/customer.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailors.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="customer-page tailors-page">
+    <a class="skip-link" href="#main">Skip to tailors</a>
+    <div class="customer-shell">
+        {% include "accounts/customer_nav.html" %}
+        <main id="main" class="customer-main tailors-main">
+            <header class="tailors-heading">
+                <p class="eyebrow">Find your stitching partner</p>
+                <h1>Browse Tailors &amp; Services</h1>
+                <p>Find a tailor by men’s or women’s specialization and describe your custom stitching.</p>
+            </header>
+
+            <form class="tailor-search" method="get" action="/customer/tailors/" role="search">
+                <div class="tailor-search-field">
+                    <label class="visually-hidden" for="tailor-query">Search tailors, services, or cities</label>
+                    <span aria-hidden="true">⌕</span>
+                    <input id="tailor-query" type="search" name="q" value="{{ query }}" placeholder="Search tailor, service, or city">
+                </div>
+                <div class="tailor-filter-field">
+                    <label class="visually-hidden" for="tailor-service">Filter by service</label>
+                    <select id="tailor-service" name="service">
+                        <option value="">All services</option>
+                        {% for serviceType in serviceTypes %}
+                            <option value="{{ serviceType }}"{% if selectedService == serviceType %} selected{% else %}{% endif %}>{{ serviceType }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="tailor-filter-field">
+                    <label class="visually-hidden" for="tailor-city">Filter by city</label>
+                    <select id="tailor-city" name="city">
+                        <option value="">All cities</option>
+                        {% for city in cities %}
+                            <option value="{{ city }}"{% if selectedCity == city %} selected{% else %}{% endif %}>{{ city }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="button tailor-search-submit" type="submit">Search</button>
+            </form>
+
+            <div class="tailors-results-heading">
+                <h2>{{ filteredShops|length }} {% if filteredShops|length == 1 %}tailor{% else %}tailors{% endif %} found</h2>
+                {% if query != '' or selectedCity != '' or selectedService != '' %}
+                    <a class="tailor-clear-filters" href="/customer/tailors/">Clear filters</a>
+                {% endif %}
+            </div>
+
+            {% if not filteredShops %}
+                <section class="tailors-empty" aria-labelledby="tailors-empty-title">
+                    <span aria-hidden="true">⌕</span>
+                    <h2 id="tailors-empty-title">No matching tailors yet</h2>
+                    <p>Try another search or clear a filter to see more shops and services.</p>
+                    <a class="outline-button" href="/customer/tailors/">Show all tailors</a>
+                </section>
+            {% else %}
+                <section class="tailor-grid" aria-label="Tailors and services">
+                    {% for shop in filteredShops %}
+
+                        <article class="tailor-card">
+                            <div class="tailor-card-brand">
+                                <span class="tailor-monogram" aria-hidden="true">{{ shop.initials }}</span>
+                                <span class="tailor-card-location">{{ shop.city }}</span>
+                            </div>
+                            <div class="tailor-card-body">
+                                <h3>{{ shop.shop_name }}</h3>
+                                <p class="tailor-address">{{ shop.address }}</p>
+                                <p class="tailor-rating">
+                                    {% if shop.rating_count > 0 %}
+                                        <span aria-hidden="true">★</span>
+                                        <strong>{{ shop.average_rating|floatformat:1 }}/5</strong>
+                                        ({{ shop.rating_count }} {% if shop.rating_count == 1 %}rating{% else %}ratings{% endif %})
+                                    {% else %}No ratings yet{% endif %}
+                                </p>
+                                <ul class="tailor-service-tags" aria-label="Available services">
+                                    {% for service in shop.services %}
+                                        <li>
+                                            {% if shop.full %}
+                                                <span class="tailor-service-label">{{ service.garment_type }}</span>
+                                            {% else %}
+                                                <a href="/customer/request/?service_id={{ service.service_id }}">{{ service.garment_type }}</a>
+                                            {% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                                <div class="tailor-card-meta">
+                                    <span>Custom quotation after reviewing your requirements</span>
+                                </div>
+                                {% if shop.full %}
+                                    <button class="button tailor-card-action" type="button" disabled>At capacity</button>
+                                {% else %}
+                                    <a class="button tailor-card-action" href="/customer/request/?service_id={{ shop.services.0.pk }}">Start a request <span aria-hidden="true">→</span></a>
+                                {% endif %}
+                            </div>
+                        </article>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        </main>
+    </div>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+<script src="{% static 'assets/js/tailor-filters.js' %}" defer></script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Orders &amp; Fabric | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailor-navigation.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailor-orders.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="tailor-orders-page">
+    <a class="skip-link" href="#main">Skip to orders</a>
+    <div class="tailor-dashboard-shell">
+    {% include "accounts/tailor_nav.html" %}
+    <main id="main" class="tailor-orders-main">
+        <header class="orders-page-heading">
+            <div><p class="orders-eyebrow">Tailor workspace</p><h1>Orders &amp; Fabric</h1><p>Track stitching progress and keep each order’s fabric record in one place.</p></div>
+        </header>
+
+        {% if successMessage %}
+            <p class="orders-alert orders-success" role="status">{{ successMessage }}</p>
+        {% endif %}
+        {% if errors.form %}
+            <p class="orders-alert orders-error" role="alert">{{ errors.form }}</p>
+        {% endif %}
+
+        <section class="orders-browser" aria-label="Shop orders">
+            <nav class="orders-view-tabs" aria-label="Order views">
+                {% for viewKey, viewLabel in views.items %}
+                    <a href="/tailor/orders/?view={{ viewKey }}&amp;status={{ statusFilter }}" {% if view == viewKey %}aria-current="page"{% endif %}>{{ viewLabel }}<span>{{ viewCounts|lookup:viewKey }}</span></a>
+                {% endfor %}
+            </nav>
+            <form class="orders-filter" method="get" action="/tailor/orders/">
+                <input type="hidden" name="view" value="{{ view }}">
+                <label for="status-filter">Status</label>
+                <select id="status-filter" name="status">
+                    <option value="all"{% if statusFilter == 'all' %} selected{% endif %}>All statuses</option>
+                    {% for statusKey, statusLabel in statusNames.items %}
+                        <option value="{{ statusKey }}"{% if statusFilter == statusKey %} selected{% endif %}>{{ statusLabel }}</option>
+                    {% endfor %}
+                </select>
+                <button class="button filter-button" type="submit">Apply</button>
+            </form>
+
+            {% if not orders %}
+                <div class="orders-empty"><span aria-hidden="true">□</span><h2>No orders in this view</h2><p>Accepted customer quotations will appear here, with fabric tracking and progress controls.</p><a class="ui-secondary-action" href="/tailor/requests/">View incoming requests</a></div>
+            {% else %}
+                <div class="orders-table-wrap">
+                    <table class="tailor-orders-table">
+                        <caption class="visually-hidden">Orders belonging to {{ request.shop.shop_name }}</caption>
+                        <thead><tr><th scope="col">Order ID</th><th scope="col">Customer</th><th scope="col">Service</th><th scope="col">Due date</th><th scope="col">Status</th><th scope="col">Fabric</th></tr></thead>
+                        <tbody>
+                            {% for order in orders %}
+                                <tr class="{% if selectedOrder.order_id == order.order_id %}is-selected{% endif %}">
+                                    <td data-label="Order ID"><a href="/tailor/orders/?order_id={{ order.order_id }}&amp;view={{ view }}&amp;status={{ statusFilter }}">ORD-{{ order.order_id|stringformat:"04d" }}</a></td>
+                                    <td data-label="Customer">{{ order.customer_name }}</td>
+                                    <td data-label="Service">{{ order.garment_type }}</td>
+                                    <td data-label="Due date">{% if order.deadline == None %}<span class="deadline-missing">Not set</span>{% else %}{{ order.deadline|date:"M j, Y" }}{% endif %}</td>
+                                    <td data-label="Status"><span class="order-status status-{{ order.status }}">{{ order.status|human }}</span>{% if order.fit_rating %} <span class="order-feedback-pill" title="Customer fit rating">★ {{ order.fit_rating }}/5</span>{% endif %}</td>
+                                    <td data-label="Fabric"><span class="fabric-state {% if order.fabric_id == None %}fabric-pending{% else %}fabric-recorded{% endif %}">{% if order.fabric_id == None %}Not recorded{% else %}Recorded{% endif %}</span></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+
+        {% if selectedOrder %}
+            <article class="selected-order-detail" aria-labelledby="selected-order-title">
+                <header class="selected-order-heading">
+                    <div><p class="orders-eyebrow">Selected order</p><h2 id="selected-order-title">ORD-{{ selectedOrder.order_id|stringformat:"04d" }}</h2><p>{{ selectedOrder.garment_type }} <span aria-hidden="true">·</span> {{ selectedOrder.customer_name }}</p></div>
+                    <span class="order-status status-{{ selectedOrder.status }}">{{ selectedOrder.status|human }}</span>
+                </header>
+                <div class="selected-order-grid">
+                    <section class="order-detail-card" aria-labelledby="fabric-details-title">
+                        <h3 id="fabric-details-title">{% if selectedOrder.pickup_address == None %}Fabric details{% else %}Fabric pickup{% endif %}</h3>
+                        {% if selectedOrder.pickup_address %}
+                            <p>{{ selectedOrder.pickup_address|default:""|linebreaksbr }}</p>
+                            <p>{{ selectedOrder.pickup_phone }}</p>
+                        {% endif %}
+                        {% if selectedOrder.fabric_id and selectedOrder.pickup_address %}
+                            <p><strong>Fabric received</strong></p>
+                            {% if selectedOrder.fabric_received_at %}
+                                <p>{{ selectedOrder.fabric_received_at|timestamp }}</p>
+                            {% endif %}
+                        {% elif selectedOrder.fabric_id %}
+                            <dl class="order-facts"><div><dt>Source</dt><dd>{% if selectedOrder.fabric_source == 'customer' %}Customer provided{% else %}Tailor provided{% endif %}</dd></div><div><dt>Quantity</dt><dd>{{ selectedOrder.fabric_quantity|money }} m</dd></div><div><dt>Arranged on</dt><dd>{% if selectedOrder.fabric_received_at == None %}Not recorded{% else %}{{ selectedOrder.fabric_received_at|timestamp }}{% endif %}</dd></div></dl>
+                        {% elif selectedOrder.pickup_address and selectedOrder.pickup_dispatched_at == None %}
+                            <p>Waiting for fabric pickup</p>
+                            {% if selectedOrder.status == 'confirmed' %}
+                                <form method="post" action="/tailor/orders/?order_id={{ selectedOrder.order_id }}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="order_id" value="{{ selectedOrder.order_id }}">
+                                    <input type="hidden" name="action" value="dispatch_pickup">
+                                    <button class="button order-action-button" type="submit">Mark pickup dispatched</button>
+                                </form>
+                            {% endif %}
+                        {% else %}
+                            <p class="order-detail-hint">{% if selectedOrder.pickup_address %}Pickup person on the way{% else %}Record the fabric arranged by the tailor before cutting.{% endif %}</p>
+                            <form class="fabric-form" method="post" action="/tailor/orders/?order_id={{ selectedOrder.order_id }}&amp;view={{ view }}&amp;status={{ statusFilter }}" novalidate>
+                                {% csrf_token %}
+                                <input type="hidden" name="order_id" value="{{ selectedOrder.order_id }}">
+                                <input type="hidden" name="action" value="save_fabric">
+                                {% if selectedOrder.pickup_address %}
+                                    <input type="hidden" name="source" value="customer">
+                                {% elif selectedOrder.stitching_details == None %}
+                                <div class="order-form-field"><label for="source">Fabric source (legacy order)</label><select id="source" name="source"><option value="customer"{% if fabricFormSource == 'customer' %} selected{% endif %}>Customer</option><option value="tailor"{% if fabricFormSource == 'tailor' %} selected{% endif %}>Tailor</option></select></div>
+                                {% else %}<p class="order-detail-hint">For new orders, fabric is supplied by the tailor.</p>{% endif %}
+                                {% if selectedOrder.pickup_address == None %}
+                                <div class="order-form-field"><label for="quantity">Quantity (metres) <span class="field-required" aria-hidden="true">*</span><span class="visually-hidden"> (required)</span></label><input id="quantity" name="quantity" type="number" min="0.01" max="999.99" step="0.01" required value="{{ formValues.quantity }}" placeholder="e.g. 2.5">{% if errors.quantity %}<p class="field-error" role="alert">{{ errors.quantity }}</p>{% endif %}</div>
+                                <div class="order-form-field"><label for="received_at">Fabric arranged on (optional; blank means now)</label><input id="received_at" name="received_at" type="datetime-local" value="{{ formValues.received_at }}">{% if errors.received_at %}<p class="field-error" role="alert">{{ errors.received_at }}</p>{% endif %}</div>
+                                {% endif %}
+                                <button class="button order-action-button" type="submit">{% if selectedOrder.pickup_address %}Confirm fabric received{% else %}Confirm fabric arranged{% endif %}</button>
+                            </form>
+                        {% endif %}
+                    </section>
+
+                    <section class="order-detail-card" aria-labelledby="progress-history-title">
+                        <h3 id="progress-history-title">Progress history</h3>
+                        <ol class="order-progress-track" aria-label="Order status progress">
+                            {% for stage,done,current,stageDate in stages %}
+                                <li class="{% if done %}is-done{% else %}{% if current %}is-current{% else %}is-upcoming{% endif %}{% endif %}" {% if current %}aria-current="step"{% endif %}><span class="progress-dot" aria-hidden="true">{% if done %}✓{% endif %}</span><span>{{ stage }}</span></li>
+                            {% endfor %}
+                        </ol>
+                        {% if orderTimeline %}
+                            <ol class="order-history-list">
+                                {% for entry in orderTimeline %}
+                                    <li><strong>{{ entry.status|human }}</strong><time datetime="{{ entry.changed_at }}">{{ entry.changed_at|timestamp }}</time></li>
+                                {% endfor %}
+                            </ol>
+                        {% else %}<p class="order-detail-hint">No progress history has been recorded yet.</p>{% endif %}
+                    </section>
+
+{% if orderOutfits %}{% include "accounts/order_outfits.html" with outfits=orderOutfits orderId=selectedOrder.pk %}{% endif %}
+                    <section class="order-detail-card order-summary-card" aria-labelledby="order-summary-title">
+                        <h3 id="order-summary-title">Order summary</h3>
+                        <dl class="order-facts"><div><dt>Customer</dt><dd>{{ selectedOrder.customer_name }}</dd></div><div><dt>Service</dt><dd>{{ selectedOrder.garment_type }}</dd></div><div><dt>Quoted cost</dt><dd>PKR {{ selectedOrder.quoted_amount|money }}</dd></div><div><dt>Completion deadline</dt><dd>{% if selectedOrder.deadline == None %}Not set{% else %}{{ selectedOrder.deadline|date:"M j, Y" }}{% endif %}</dd></div></dl>
+                        {% if not orderOutfits %}
+                        {% if selectedOrder.has_measurement_permission == 1 %}<a class="order-detail-link" href="/tailor/measurements/?order_id={{ selectedOrder.order_id }}">View order measurements <span aria-hidden="true">→</span></a>{% else %}<p class="order-detail-hint">The customer has not shared this measurement profile with your shop.</p>{% endif %}
+                        {% if selectedOrder.stitching_details %}<div class="order-customer-notes"><strong>Stitching requirements</strong><p>{{ selectedOrder.stitching_details|default:""|linebreaksbr }}</p></div>{% endif %}
+                        {% endif %}
+                        {% if selectedOrder.fabric_type or selectedOrder.fabric_color or selectedOrder.fabric_preferences %}<div class="order-customer-notes"><strong>Fabric preferences</strong><p>{{ selectedOrder.fabric_type|default:'Not specified' }} · {{ selectedOrder.fabric_color|default:'Not specified' }}</p><p>{{ selectedOrder.fabric_preferences|default:""|linebreaksbr }}</p></div>{% endif %}
+                        {% if selectedOrder.reference_image_path %}<div class="order-customer-notes"><strong>Styling reference</strong><p><a href="/reference-image/?request_id={{ selectedOrder.request_id }}" target="_blank" rel="noopener">View image</a></p></div>{% endif %}
+                        {% if selectedOrder.fit_rating %}<div class="order-customer-notes"><strong>Fit feedback · {{ selectedOrder.fit_rating }}/5</strong>{% if selectedOrder.fit_notes %}<p>{{ selectedOrder.fit_notes|default:""|linebreaksbr }}</p>{% endif %}</div>{% endif %}
+                    </section>
+
+                    <section class="order-detail-card order-status-card" aria-labelledby="update-status-title">
+                        <h3 id="update-status-title">Update order status</h3>
+                        {% if selectedOrder.status != 'delivered' %}
+
+                            {% if selectedOrder.pickup_address and selectedOrder.fabric_received_at == None %}
+
+                                <p class="order-detail-hint">Confirm fabric received before starting cutting.</p>
+                            {% endif %}
+                            <form class="status-form" method="post" action="/tailor/orders/?order_id={{ selectedOrder.order_id }}&amp;view={{ view }}&amp;status={{ statusFilter }}">
+                                {% csrf_token %}<input type="hidden" name="order_id" value="{{ selectedOrder.order_id }}"><input type="hidden" name="action" value="update_status">
+                                <label for="status">Move from {{ selectedOrder.status|human }} to</label>
+                                <select id="status" name="status" required><option value="{{ selectedOrder.status }}">{{ selectedOrder.status|human }} (no change)</option>{% if nextStatus %}<option value="{{ nextStatus }}">{{ nextStatus|human }}</option>{% endif %}</select>
+                                {% if errors.status %}<p class="field-error" role="alert">{{ errors.status }}</p>{% endif %}
+                                <button class="button order-action-button" type="submit">Save progress</button>
+                            </form>
+                        {% else %}<p class="delivered-note">This order has been delivered.</p>{% endif %}
+                    </section>
+                </div>
+            </article>
+        {% endif %}
+    </main>
+    </div>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

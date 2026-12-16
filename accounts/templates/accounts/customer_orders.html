@@ -1,0 +1,223 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Orders &amp; Tracking | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/customer.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/orders.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="customer-page orders-page">
+    <a class="skip-link" href="#main">Skip to orders</a>
+    <div class="customer-shell">
+        {% include "accounts/customer_nav.html" %}
+        <main id="main" class="customer-main orders-main">
+            <header class="orders-heading">
+                <div>
+                    <p class="eyebrow">From fitting to finish</p>
+                    <h1>My Orders &amp; Tracking</h1>
+                    <p>View confirmed orders, follow workshop progress, and request adjustments while your garment is with the tailor.</p>
+                </div>
+            </header>
+
+            {% if successMessage %}
+                <p class="orders-alert orders-success" role="status">{{ successMessage }}</p>
+            {% endif %}
+            {% if errors.form %}
+                <p class="orders-alert orders-error" role="alert">{{ errors.form }}</p>
+            {% endif %}
+
+            {% if not orders %}
+                <section class="orders-empty" aria-labelledby="orders-empty-title">
+                    <span class="orders-empty-icon" aria-hidden="true">□</span>
+                    <h2 id="orders-empty-title">Your orders will appear here</h2>
+                    <p>Once you accept a tailor’s quotation, you can follow its progress and see the order details here.</p>
+                    <a class="outline-button" href="/customer/requests/">View requests &amp; quotations <span aria-hidden="true">→</span></a>
+                </section>
+            {% else %}
+                <div class="orders-layout">
+                    <section class="orders-list-panel" aria-labelledby="orders-list-title">
+                        <div class="orders-panel-heading">
+                            <h2 id="orders-list-title">Your orders</h2>
+                            <span>{{ orders|length }} {% if orders|length == 1 %}order{% else %}orders{% endif %}</span>
+                        </div>
+                        <nav class="orders-list" aria-label="Select an order">
+                            {% for order in orders %}
+
+                                <a class="order-list-item{% if order.pk == selectedOrder.pk %} is-selected{% endif %}" href="/customer/orders/?order_id={{ order.order_id }}" {% if order.pk == selectedOrder.pk %}aria-current="page"{% endif %}>
+                                    <span class="order-list-topline"><strong>ORD-{{ order.order_id|stringformat:"04d" }}</strong><span class="order-status status-{{ order.status }}">{{ order.status|human }}</span></span>
+                                    <span class="order-list-garment">{{ order.garment_type }}</span>
+                                    <span class="order-list-tailor">{{ order.shop_name }}</span>
+                                    <span class="order-list-date">Confirmed {{ order.confirmed_at|date:"M j, Y" }}</span>
+                                </a>
+                            {% endfor %}
+                        </nav>
+                    </section>
+
+                    <article class="order-detail" aria-labelledby="selected-order-title">
+                        <header class="order-detail-heading">
+                            <div>
+                                <p class="eyebrow">Order details</p>
+                                <h2 id="selected-order-title">ORD-{{ selectedOrder.order_id|stringformat:"04d" }}</h2>
+                                <p>{{ selectedOrder.garment_type }} <span aria-hidden="true">·</span> {{ selectedOrder.shop_name }}</p>
+                            </div>
+                            <span class="order-status order-status-large status-{{ selectedOrder.status }}">{{ selectedOrder.status|human }}</span>
+                        </header>
+
+                        <section class="order-progress-section" aria-labelledby="progress-title">
+                            <h3 id="progress-title">Order progress</h3>
+                            <ol class="order-progress" aria-label="Order progress">
+{% for stageLabel,stageDone,stageCurrent,stageDate in stages %}
+
+                                    <li class="{% if stageDone %}is-done{% else %}{% if stageCurrent %}is-current{% else %}is-upcoming{% endif %}{% endif %}" {% if stageCurrent %}aria-current="step"{% endif %}>
+                                        <span class="progress-marker" aria-hidden="true">{% if stageDone %}✓{% endif %}</span>
+                                        <span class="progress-label">{{ stageLabel }}</span>
+<span class="progress-date">{{ stageDate|date:"M j"|default:"—" }}</span>
+                                        <span class="visually-hidden"> — {% if stageDone %}complete{% else %}{% if stageCurrent %}current stage{% else %}upcoming{% endif %}{% endif %}</span>
+                                    </li>
+
+                                {% endfor %}
+                            </ol>
+                        </section>
+
+                        {% if selectedOrder.pickup_address and selectedOrder.status == 'confirmed' %}
+
+                            <aside class="order-pickup-notice" aria-labelledby="pickup-status-title">
+                                <div><h3 id="pickup-status-title">{{ pickupTitle }}</h3><p>{{ pickupNext }}</p></div>
+                                <a class="ui-secondary-action" href="#fabric-title">Pickup details</a>
+                            </aside>
+                        {% endif %}
+
+                        {% if selectedOrder.status == 'ready' %}
+                            <aside class="order-pickup-notice" aria-label="Order ready">
+                                <p><strong>Your order is finished and ready for handover</strong></p>
+                            </aside>
+                        {% endif %}
+
+                        {% if canRequestAlteration or orderAlterations %}
+                            <details class="order-information-card order-alteration-card"{% if errors %} open{% endif %}>
+                                <summary>Alteration requests</summary>
+                                <div class="order-alteration-header">
+                                    <div>
+                                        <p class="eyebrow">Workshop adjustments</p>
+                                        <h3 id="order-alterations-title">Alteration requests</h3>
+                                    </div>
+                                    {% if canRequestAlteration %}
+                                        <span class="order-alteration-badge">In production</span>
+                                    {% endif %}
+                                </div>
+
+                                {% if not orderAlterations %}
+                                    <p class="order-muted">No adjustments have been requested yet. Need a tweak before delivery? Let your tailor know below while the garment is still in the workshop.</p>
+                                {% else %}
+                                    <div class="order-alteration-list">
+                                        {% for alteration in orderAlterations %}
+                                            <article class="order-alteration-item">
+                                                <span class="order-alteration-status status-{{ alteration.status }}">{{ alteration.status|human }}</span>
+                                                <p>{{ alteration.issue|default:""|linebreaksbr }}</p>
+                                            </article>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+
+                                {% if canRequestAlteration %}
+                                    <form class="order-alteration-form" method="post" action="/customer/orders/?order_id={{ selectedOrder.order_id }}" novalidate>
+                                        {% csrf_token %}
+                                        <input type="hidden" name="order_id" value="{{ selectedOrder.order_id }}">
+                                        <input type="hidden" name="action" value="create_alteration">
+                                        <div class="order-alteration-field">
+                                            <label for="order-issue-{{ selectedOrder.order_id }}">Describe the adjustment <span class="field-required" aria-hidden="true">*</span><span class="visually-hidden"> (required)</span></label>
+                                            <textarea id="order-issue-{{ selectedOrder.order_id }}" name="issue" maxlength="2000" rows="3" required placeholder="e.g. Please ease the waist by 0.5 inch or shorten sleeves slightly before final delivery">{{ alterationIssue }}</textarea>
+                                            {% if errors.issue %}<p class="order-field-error" role="alert">{{ errors.issue }}</p>{% endif %}
+                                        </div>
+                                        <button class="button order-alteration-submit" type="submit">Request alteration <span aria-hidden="true">→</span></button>
+                                    </form>
+                                {% elif selectedOrder.status == 'ready' %}
+                                    <p class="order-muted">Alteration requests are closed for this order.</p>
+                                {% else %}
+                                    <p class="order-muted">This order has been delivered, so new alteration requests are closed. You can share your <a href="/customer/feedback/?order_id={{ selectedOrder.order_id }}">fit feedback</a> anytime.</p>
+                                {% endif %}
+                            </details>
+                        {% endif %}
+
+                        <div class="order-information-grid">
+                            <section class="order-information-card" aria-labelledby="history-title">
+                                <h3 id="history-title">Order activity</h3>
+                                {% if not displayTimeline %}
+                                    <p class="order-muted">No status updates have been recorded yet.</p>
+                                {% else %}
+                                    <ol class="order-history">
+                                        {% for entry in displayTimeline %}
+                                            <li><span class="history-dot" aria-hidden="true"></span><span><strong>{% if entry.status == 'confirmed' %}Quotation accepted · Order confirmed{% else %}{{ entry.status|human }}{% endif %}</strong><time datetime="{{ entry.changed_at }}">{{ entry.changed_at|timestamp }}</time></span></li>
+                                        {% endfor %}
+                                    </ol>
+                                {% endif %}
+                            </section>
+
+                            <section class="order-information-card" aria-labelledby="fabric-title">
+                                <h3 id="fabric-title">{% if selectedOrder.pickup_address %}Fabric pickup{% else %}Fabric record{% endif %}</h3>
+
+                                {% if selectedOrder.pickup_address %}
+                                    <dl class="order-facts">
+                                        <div><dt>Pickup address</dt><dd>{{ selectedOrder.pickup_address|default:""|linebreaksbr }}</dd></div>
+                                        {% if selectedOrder.pickup_phone %}<div><dt>Pickup contact</dt><dd>{{ selectedOrder.pickup_phone }}</dd></div>{% endif %}
+                                        {% if selectedOrder.pickup_dispatched_at %}<div><dt>Dispatched at</dt><dd>{{ selectedOrder.pickup_dispatched_at|timestamp }}</dd></div>{% endif %}
+                                        {% if selectedOrder.fabric_received_at %}<div><dt>Fabric received at</dt><dd>{{ selectedOrder.fabric_received_at|timestamp }}</dd></div>{% endif %}
+                                    </dl>
+                                {% else %}
+                                <dl class="order-facts">
+                                    <div><dt>Supplied by</dt><dd>{% if fabricSource == 'customer' %}Customer{% else %}Tailor{% endif %}</dd></div>
+                                    <div><dt>Arranged on</dt><dd>{{ selectedOrder.fabric_received_at|timestamp }}</dd></div>
+                                </dl>
+                                {% endif %}
+                            </section>
+
+                            <section class="order-information-card" aria-labelledby="summary-title">
+                                <h3 id="summary-title">Order summary</h3>
+                                <dl class="order-facts">
+                                    <div><dt>Service</dt><dd>{{ selectedOrder.garment_type }}</dd></div>
+                                    {% if not orderOutfits %}<div><dt>Measurement</dt><dd>{{ selectedOrder.profile_name }} · Saved {{ selectedOrder.measurement_saved_at|date:"M j, Y" }}</dd></div>{% endif %}
+                                    <div><dt>Order total</dt><dd>PKR {{ selectedOrder.quoted_amount|money }}</dd></div>
+                                    <div><dt>Delivery date</dt><dd>{{ selectedOrder.quotation_deadline|date:"M j, Y" }}</dd></div>
+                                    {% if selectedOrder.status == 'delivered' and historyByStatus.delivered %}
+                                        <div><dt>Delivered on</dt><dd>{{ historyByStatus.delivered|date:"M j, Y" }}</dd></div>
+                                    {% elif selectedOrder.status != 'delivered' and selectedOrder.quotation_deadline and selectedOrder.quotation_deadline < today %}
+                                        <div><dt>Delivery status</dt><dd>Overdue</dd></div>
+                                    {% endif %}
+                                </dl>
+                            </section>
+
+                            {% if not orderOutfits %}
+                            <section class="order-information-card" aria-labelledby="style-title">
+                                <h3 id="style-title">Saved style</h3>
+                                {% if styleSnapshot.name and styleSnapshot.name != '' %}
+                                    <p class="order-style-name">{{ styleSnapshot.name }}</p>
+                                {% endif %}
+                                {% if stylePreferences %}
+                                    <dl class="order-facts order-style-facts">
+                                        {% for preference, value in stylePreferences.items %}
+                                            <div><dt>{{ preference|human }}</dt><dd>{{ value }}</dd></div>
+                                        {% endfor %}
+                                    </dl>
+                                {% else %}
+                                    <p class="order-muted">No style preferences were saved for this order.</p>
+                                {% endif %}
+                            </section>
+                            {% endif %}
+                        </div>
+
+{% if orderOutfits %}{% include "accounts/order_outfits.html" with outfits=orderOutfits orderId=selectedOrder.pk %}{% endif %}
+                        {% if not orderOutfits and selectedOrder.stitching_details %}<section class="order-information-card"><h3>Requested stitching</h3><p>{{ selectedOrder.stitching_details|default:""|linebreaksbr }}</p></section>{% endif %}
+                        {% if selectedOrder.fabric_type or selectedOrder.fabric_color or selectedOrder.fabric_preferences %}<section class="order-information-card"><h3>Fabric preferences</h3><p>{{ selectedOrder.fabric_type|default:'Not specified' }} · {{ selectedOrder.fabric_color|default:'Not specified' }}</p><p>{{ selectedOrder.fabric_preferences|default:""|linebreaksbr }}</p></section>{% endif %}
+                        {% if selectedOrder.reference_image_path %}<section class="order-information-card"><h3>Styling reference</h3><a href="/reference-image/?request_id={{ selectedOrder.request_id }}" target="_blank" rel="noopener">View uploaded image</a></section>{% endif %}
+                    </article>
+                </div>
+            {% endif %}
+        </main>
+    </div>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

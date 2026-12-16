@@ -1,0 +1,187 @@
+/* Shared interaction and feedback rules, loaded after each page's layout styles. */
+html { scroll-padding-top:1rem; }
+body { overflow-wrap:break-word; }
+body main,body section,body article,body form,body fieldset,body table { min-width:0; }
+body :is(input,select,textarea) { max-width:100%; }
+body :is(a,button,input,select,textarea,summary):focus-visible { outline:3px solid #b18a4a; outline-offset:3px; }
+body :is(button,.button,.outline-button,.small-button,a[class*="action"],a[class*="link"]) { transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease; }
+body :is(button,.button,.outline-button,.small-button):not(:disabled):hover { box-shadow:0 2px 5px #182c4220; }
+body :is(button,input,select,textarea):disabled { cursor:not-allowed; opacity:.65; }
+body [aria-invalid="true"] { border-color:#9b3040; box-shadow:0 0 0 1px #9b304033; }
+body [role="status"]:not([hidden]) { border-left:4px solid #477855; background:#eef6ee; color:#245235; border-radius:6px; padding:.8rem 1rem; line-height:1.5; }
+body [role="alert"] { color:#90293c; line-height:1.5; }
+body main > [role="alert"],body main > .ui-error-summary { border:1px solid #c47783; border-left:4px solid #a5394b; background:#fff3f4; border-radius:6px; padding:.85rem 1rem; margin-bottom:1rem; }
+.ui-error-summary h2 { font:650 1rem/1.4 system-ui,sans-serif; margin:0 0 .5rem; }
+.ui-error-summary ul { margin:0; padding-left:1.25rem; font-size:.875rem; }
+.ui-next-step { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; margin:.75rem 0 1.25rem; }
+body a.ui-primary-action { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:.6rem 1.2rem; border:1px solid #a77d36; border-radius:6px; background:#dbb76f; color:#142536; font-weight:650; text-decoration:none; }
+body a.ui-secondary-action { display:inline-flex; align-items:center; justify-content:center; min-height:38px; border:1px solid #b18a4a; border-radius:5px; padding:.4rem .8rem; color:#624719; text-decoration:none; }
+.onboarding-note { display:grid; gap:.25rem; max-width:560px; padding:.85rem 1rem; border:1px solid #e0c98e; border-radius:7px; background:#fff8e8; color:#574c39; font-size:.9rem; line-height:1.45; }
+.onboarding-note strong { color:#654a1c; }
+.auth-shell { grid-template-columns:minmax(0,43fr) minmax(0,57fr); }
+.register-page .auth-shell { grid-template-columns:minmax(0,39fr) minmax(0,61fr); }
+.auth-aside { min-width:0; padding-inline:clamp(1.25rem,4vw,5rem); }
+.auth-aside .wordmark { white-space:normal; overflow-wrap:anywhere; }
+.auth-aside h2 { overflow-wrap:normal; }
+.auth-success { display:grid; gap:.8rem; }
+.auth-success p { margin:0; }
+.auth-success .ui-primary-action { justify-self:start; }
+.auth-help { font-size:.85rem; margin:.5rem 0 1.25rem; }
+.recovery-steps { padding-left:1.2rem; font-size:.9rem; }
+.recovery-steps li { margin-bottom:.7rem; }
+.ui-required-note { margin:.2rem 0 .8rem; color:#53616c; font-size:.82rem; }
+.ui-submitting { display:inline-flex; align-items:center; gap:.5rem; }
+.ui-submitting::before { content:''; width:.8em; height:.8em; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:ui-submit-spin .7s linear infinite; }
+@keyframes ui-submit-spin { to { transform:rotate(360deg); } }
+body :is(main,article,section,form,td,dd,li) { overflow-wrap:anywhere; }
+body :is(table,.table-wrap,.orders-table-wrap) { max-width:100%; }
+body table { width:100%; }
+body :is(.empty-state,.empty-orders,.orders-empty,.admin-empty,.permission-empty-state,.permissions-empty-card) { overflow-wrap:anywhere; }
+@media (prefers-reduced-motion:reduce) { .ui-submitting::before { animation:none; border-right-color:currentColor; } }
+@media(max-width:760px) { .auth-shell,.register-page .auth-shell { grid-template-columns:minmax(0,1fr); } body .ui-next-step a { max-width:100%; } }
+@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } body *,body *::before,body *::after { animation:none !important; transition:none !important; } }
+
+/* Accessible focus and clear required fields in the existing Midnight & Brass palette. */
+body :is(a,button,input,select,textarea,summary):focus-visible {
+  outline:3px solid #b18a4a;
+  outline-offset:3px;
+}
+body .field-required { margin-inline-start:.2em; color:#a12936 !important; font-weight:800; }
+body :is(.button,button[type="submit"],.outline-button,a[class*="action"]):not(:disabled) {
+  transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease;
+}
+/* Consistent, visible feedback for primary, secondary, and compact actions. */
+body :is(.button,button[type="submit"],.small-button,a.ui-primary-action):not(:disabled):hover {
+  background:#b88637 !important;
+  border-color:#8f651f !important;
+  color:#fffdf8 !important;
+  box-shadow:0 5px 12px #182c4230 !important;
+}
+body :is(.outline-button,.remove-measurement,a.ui-secondary-action,.panel-heading a):not(:disabled):hover {
+  background:#f3e4c2 !important;
+  border-color:#8f651f !important;
+  color:#50370e !important;
+  box-shadow:0 3px 8px #182c4220 !important;
+}
+body .summary-card:hover { border-color:#c7a15c; background:#fffaf0; box-shadow:0 6px 14px #182c4220; }
+body .customer-sidebar nav a:hover,body .tailor-sidebar nav a:hover { background:#ffffff16; border-color:#d7b66d66; }
+body .customer-signout button[type="submit"]:hover,body .tailor-signout button[type="submit"]:hover { background:#ffffff16; box-shadow:none !important; }
+
+/* Slightly larger supporting text improves scanning without competing with page headings. */
+body .dashboard-welcome p { font-size:.95rem; line-height:1.5; }
+body .summary-card span { font-size:.82rem; }
+body .customer-sidebar nav a,body .tailor-sidebar nav a { font-size:.86rem; }
+body :is(.profile-field-hint,.panel-note,.permission-card-heading > div > p:last-child,.feedback-muted) { line-height:1.55; }
+@media (prefers-reduced-motion:reduce) {
+  body :is(.button,button,input,a,select,textarea) { transition:none !important; }
+}
+
+/* Consolidated UI/UX polish across Customer, Tailor, and Admin interfaces (Midnight & Brass preserved). */
+body :is(input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]), select, textarea) {
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+body :is(input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]), select, textarea):hover:not(:disabled) {
+  border-color: #9e7c3e;
+}
+body .account-switch {
+  margin-top: .75rem;
+  font-size: .9rem;
+  color: #53616c;
+}
+body .account-switch a:not(.ui-secondary-action) {
+  color: #765a2d;
+  font-weight: 650;
+}
+body .account-switch a:not(.ui-secondary-action):hover {
+  color: #182c42;
+}
+/* Consistent card, table, and action alignment across dashboards */
+body :is(.active-order, .empty-orders, .tailor-stat-card, .due-soon-section, .admin-stat, .admin-list-panel, .orders-list-panel, .order-detail) {
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+body .active-order:hover {
+  border-color: #c9ab70;
+  box-shadow: 0 6px 14px #182c4218;
+}
+body :is(.due-soon-table th, .admin-table th) {
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+body :is(.due-soon-table td, .admin-table td) {
+  vertical-align: middle;
+}
+body .admin-filters select:hover,
+body .admin-filters input:hover {
+  border-color: #9e7c3e;
+}
+body button.admin-filter-button:hover {
+  background: #9f732b !important;
+  border-color: #7d581c !important;
+  color: #fffdf8 !important;
+}
+body .admin-sidebar nav a:hover,
+body .admin-signout button:hover {
+  background: #ffffff16;
+  border-color: #d7b66d66;
+}
+body .tailor-sidebar nav a[aria-current="page"],
+body .customer-sidebar nav a[aria-current="page"],
+body .admin-sidebar nav a[aria-current="page"] {
+  box-shadow: 0 2px 6px #09182440;
+}
+@media (max-width: 760px) {
+  body :is(.customer-main, .tailor-dashboard-main, .admin-main) {
+    padding-bottom: 2.25rem;
+  }
+  body .auth-main button[type="submit"],
+  body a.ui-primary-action,
+  body a.ui-secondary-action {
+    width: 100%;
+  }
+}
+
+/* Consistent eyebrow and page-caption legibility across Customer, Tailor, Admin, and Account pages. */
+body :is(
+  .eyebrow,
+  .tailor-eyebrow,
+  .dashboard-eyebrow,
+  .profile-eyebrow,
+  .orders-eyebrow,
+  .requests-eyebrow,
+  .alterations-eyebrow,
+  .measurements-eyebrow,
+  .permissions-eyebrow,
+  .admin-eyebrow,
+  .password-eyebrow,
+  .feedback-eyebrow
+) {
+  font-size: .74rem !important;
+  font-weight: 750 !important;
+  letter-spacing: .12em !important;
+  text-transform: uppercase !important;
+  line-height: 1.35;
+}
+body :is(
+  .dashboard-welcome > div > p,
+  .passport-header > div > p,
+  .styles-heading > div > p,
+  .requests-heading > div > p,
+  .orders-heading > div > p,
+  .permissions-heading > div > p,
+  .tailors-heading > p:last-child,
+  .feedback-heading > div > p,
+  .request-heading > div > p,
+  .tailor-dashboard-header > div > p:last-child,
+  .profile-heading > p:last-child,
+  .services-page-heading > p:last-child,
+  .orders-page-heading > div > p:last-child,
+  .request-page-heading > div > p:last-child,
+  .alterations-heading > div > p,
+  .measurements-page-heading > p:last-child,
+  .admin-heading > div > p:last-child,
+  .auth-main > header > p:last-child
+) {
+  font-size: .92rem !important;
+  line-height: 1.55 !important;
+  color: #52616a;
+}

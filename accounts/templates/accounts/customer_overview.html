@@ -1,0 +1,50 @@
+{% load static %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Customer dashboard | NaapSetu</title><link rel="stylesheet" href="{% static 'assets/css/site.css' %}"><link rel="stylesheet" href="{% static 'assets/css/customer.css' %}">    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="customer-page"><a class="skip-link" href="#main">Skip to dashboard</a><div class="customer-shell">
+{% include "accounts/customer_nav.html" with section="dashboard" %}
+
+<main id="main" class="customer-main">
+<header class="dashboard-welcome"><div><h1>Welcome, {{ user.name }}</h1><p>Manage your measurements, styles, requests <br>and orders — all in one place.</p><a class="button" href="/customer/tailors/">Request stitching <span aria-hidden="true">→</span></a></div><img src="{% static 'assets/images/dashboard-measuring-tape.jpg' %}" alt="Folded navy fabric and a coiled cream measuring tape" width="960" height="640"></header>
+{% if deliveredOrder %}
+<section class="delivery-notice" aria-labelledby="delivery-notice-title" role="status">
+    <div class="delivery-notice-copy"><span class="delivery-notice-icon" aria-hidden="true">✓</span><div><p class="delivery-notice-eyebrow">Order delivered</p><h2 id="delivery-notice-title">Your order ORD-{{ deliveredOrder.order_id|stringformat:"04d" }} has been successfully delivered.</h2><p>Your completed order is ready to review. You can also share fit feedback with your tailor.</p></div></div>
+    <div class="delivery-notice-actions"><a class="ui-primary-action" href="/customer/orders/?order_id={{ deliveredOrder.order_id }}">View completed order →</a><a class="ui-secondary-action" href="/customer/feedback/?order_id={{ deliveredOrder.order_id }}">Share fit feedback →</a></div>
+</section>
+{% endif %}
+{% for readyOrder in readyOrders %}
+<section class="delivery-notice" aria-labelledby="ready-order-{{ readyOrder.order_id }}" role="status">
+    <div class="delivery-notice-copy"><span class="delivery-notice-icon" aria-hidden="true">✓</span><div>
+        <h2 id="ready-order-{{ readyOrder.order_id }}">ORD-{{ readyOrder.order_id|stringformat:"04d" }} ready</h2>
+        <p>Your order is finished and ready for handover</p>
+    </div></div>
+    <div class="delivery-notice-actions"><a class="ui-primary-action" href="/customer/orders/?order_id={{ readyOrder.order_id }}">View order</a></div>
+</section>
+{% endfor %}
+{% for pickupOrderId in dispatchedPickups %}
+<section class="delivery-notice" role="status">
+    <div class="delivery-notice-copy"><span class="delivery-notice-icon" aria-hidden="true">↗</span><div><h2>Pickup person on the way</h2><p>Fabric pickup for ORD-{{ pickupOrderId|stringformat:"04d" }} has been dispatched.</p></div></div>
+    <div class="delivery-notice-actions"><a class="ui-primary-action" href="/customer/orders/?order_id={{ pickupOrderId }}">View order</a></div>
+</section>
+{% endfor %}
+<section class="dashboard-stats" aria-label="Your stitching summary">
+<a class="summary-card" href="/customer/requests/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><div><strong>{{ requestCount }}</strong><span>Requests</span></div></a>
+<a class="summary-card" href="/customer/requests/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="8" cy="8" r="1"/></svg><div><strong>{{ quotationCount }}</strong><span>Quotes to review</span></div></a>
+<a class="summary-card" href="/customer/orders/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4v12l-9 3-9-3zM3 7l9 4 9-4M12 11v11M7 5l10 4v5"/></svg><div><strong>{{ activeCount }}</strong><span>Active orders</span></div></a>
+<a class="summary-card" href="/customer/orders/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg><div><strong>{{ completedCount }}</strong><span>Completed orders</span></div></a>
+
+</section>
+<section class="dashboard-orders" aria-label="Active orders">
+{% if not orders %}
+<div class="empty-orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4v12l-9 3-9-3zM3 7l9 4 9-4M12 11v11M7 5l10 4v5"/></svg><div><h2>Your next garment starts here.</h2><p>No active orders yet. Choose a tailor and request a quote.</p></div><a class="outline-button" href="/customer/tailors/">Browse tailors →</a></div>
+{% else %}{% for order in orders %}
+<article class="active-order"><div class="order-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4v12l-9 3-9-3zM3 7l9 4 9-4M12 11v11M7 5l10 4v5"/></svg><div><h2>Active order<br><strong>ORD-{{ order.order_id|stringformat:"04d" }}</strong></h2><p>{{ order.garment_type }} · {{ order.shop_name }}</p><p><strong>{{ order.line }}</strong></p></div></div>
+<ol class="order-tracker" aria-label="Order progress">
+{% for label,state in order.steps %}
+<li class="{{ state }}" {% if state == "is-current" %}aria-current="step"{% endif %}><span class="tracker-dot" aria-hidden="true">{% if state == "is-done" %}✓{% endif %}</span><span>{{ label }}</span><span class="visually-hidden"> — {% if state == "is-done" %}complete{% elif state %}current stage{% else %}not recorded yet{% endif %}</span></li>
+{% endfor %}
+</ol><a class="outline-button" href="/customer/orders/?order_id={{ order.order_id }}">View order</a></article>{% endfor %}
+{% endif %}
+</section></main></div><script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body></html>

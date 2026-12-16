@@ -1,0 +1,87 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Manage account access | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/admin-dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="admin-page">
+    <div class="admin-shell">
+        {% include "accounts/admin_nav.html" %}
+        <main class="admin-main">
+            <header class="admin-heading"><div><h1>Manage account access</h1><p>Review account activity and access history before making a change.</p></div></header>
+            {% if successMessage %}
+                <p class="admin-alert admin-alert-success" role="status">{{ successMessage }}</p>
+            {% endif %}
+            {% if errors.form %}
+                <p class="admin-alert admin-alert-error" role="alert">{{ errors.form }}</p>
+            {% endif %}
+            {% if account == None %}
+                <section class="admin-list-panel">
+                    <header class="admin-panel-heading"><div><h2>Choose an account</h2><p>Select an account to review its activity and access history.</p></div></header>
+                    <div class="admin-table-wrap"><table class="admin-table">
+                        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Access</th></tr></thead>
+                        <tbody>
+                        {% for row in accounts %}
+                            <tr><td><strong>{{ row.name }}</strong></td><td>{{ row.email }}</td>
+                                <td>{{ row.role|capfirst }}</td><td><span class="admin-status {% if row.is_active %}is-active{% else %}is-inactive{% endif %}">{% if row.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                                <td><a class="admin-review-link" href="/admin/account-access/?user_id={{ row.user_id }}">Review account <span aria-hidden="true">→</span></a></td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table></div>
+                </section>
+            {% else %}
+                <section class="admin-list-panel">
+                    <header class="admin-panel-heading">
+                        <div><h2>{{ account.name }}</h2><p>{{ account.role|capfirst }} · {{ account.email }}</p></div>
+                        <a class="admin-review-link" href="/admin/account-access/"><span aria-hidden="true">←</span> All accounts</a>
+                    </header>
+                    <div class="admin-access-review">
+                        <dl>
+                            <div><dt>Account status</dt><dd>{% if account.is_active %}Active{% else %}Inactive{% endif %}</dd></div>
+                            <div><dt>Last sign-in</dt><dd>{{ signInLabel }}
+                                {% if account.last_signed_in_at == None and account.sign_in_tracking_started == 0 %}
+                                    <small>Older sign-ins were not tracked</small>
+                                {% endif %}
+                                {% if days > 0 %}<small>No sign-in for {{ days }} {% if days == 1 %}day{% else %}days{% endif %}</small>{% endif %}
+                            </dd></div>
+                            {% if account.role == 'tailor' %}
+                                <div><dt>Last order activity</dt><dd>{% if lastOrderActivity %}{{ lastOrderActivity|timestamp }}{% else %}No order activity recorded{% endif %}</dd></div>
+                            {% endif %}
+                            <div><dt>Open requests</dt><dd>{% if not openRequests %}None{% else %}#{{ openRequests|join:', #' }}{% endif %}<small>Awaiting a quotation, response, or revised quotation</small></dd></div>
+                            <div><dt>Open orders</dt><dd>{% if not openOrders %}None{% else %}#{{ openOrders|join:', #' }}{% endif %}<small>Orders awaiting completion or delivery</small></dd></div>
+                        </dl>
+                        {% if account.is_active and hasOpen %}
+                            <p class="admin-alert admin-alert-error">Review the open work above before deactivating this account.</p>
+                        {% endif %}
+                        {% if history %}
+                            <h3>Access history</h3>
+                            <ul>
+                            {% for entry in history %}
+                                <li><strong>{% if entry.is_active %}Activated{% else %}Deactivated{% endif %}</strong>
+                                    {{ entry.admin_name }} · {{ entry.changed_at|timestamp }}
+                                    <p>{{ entry.reason|linebreaksbr }}</p>
+                                </li>
+                            {% endfor %}
+                            </ul>
+                        {% endif %}
+                        <form method="post" action="/admin/account-access/?user_id={{ account.user_id }}" class="admin-access-review-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="user_id" value="{{ account.user_id }}">
+                            <input type="hidden" name="expected_status" value="{{ account.is_active }}">
+                            <label for="reason">Reason for {% if account.is_active %}deactivation{% else %}activation{% endif %} (required)</label>
+                            <textarea id="reason" name="reason" rows="3" maxlength="1000" aria-describedby="reason-help" required>{{ reason }}</textarea>
+                            <small id="reason-help">Saved in the admin access history.</small>
+                            <button class="admin-access-button {% if account.is_active %}deactivate-button{% else %}activate-button{% endif %}" name="action" value="{% if account.is_active %}deactivate{% else %}activate{% endif %}">{% if account.is_active %}Deactivate account{% else %}Activate account{% endif %}</button>
+                        </form>
+                    </div>
+                </section>
+            {% endif %}
+        </main>
+    </div>
+</body>
+</html>

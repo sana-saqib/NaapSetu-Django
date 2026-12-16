@@ -1,0 +1,138 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My requests and quotations | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/customer.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/requests.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="customer-page requests-page">
+    <a class="skip-link" href="#main">Skip to requests</a>
+    <div class="customer-shell">
+        {% include "accounts/customer_nav.html" %}
+        <main id="main" class="customer-main">
+            <header class="requests-heading">
+                <div>
+                    <p class="eyebrow">Your tailoring journey</p>
+                    <h1>Requests &amp; quotations</h1>
+                    <p>Follow each stitching request and review the tailor’s quote.</p>
+                </div>
+                <a class="button" href="/customer/request/">New stitching request <span aria-hidden="true">→</span></a>
+            </header>
+
+        {% if successMessage %}
+            <p class="requests-notice requests-success" role="status">{{ successMessage }}</p>
+        {% endif %}
+        {% if errors.form %}
+            <p class="requests-notice requests-error" role="alert">{{ errors.form }}</p>
+        {% endif %}
+
+        {% if not requests %}
+            <section class="requests-empty">
+                <span class="requests-empty-icon" aria-hidden="true">✂</span>
+                <h2>Your first request starts here</h2>
+                <p>You haven’t submitted a stitching request yet. Start a request by choosing a tailor, garment service, and your preferences.</p>
+                <a class="outline-button" href="/customer/request/">Create a stitching request <span aria-hidden="true">→</span></a>
+            </section>
+        {% else %}
+            <section class="request-list" aria-label="Your stitching requests">
+            {% for request in requests %}
+                <article class="request-card" id="request-{{ request.request_id }}">
+                    <header class="request-card-heading">
+                        <div><p class="eyebrow">Stitching request #{{ request.request_id }}</p>
+                            <h2>{{ request.garment_type }}</h2>
+                            <p class="request-shop">{{ request.shop_name }}</p>
+                        </div>
+                        <span class="request-status status-{{ request.request_status }}">{{ request.request_status|human }}</span>
+                    </header>
+                    <p class="request-date">Submitted <time datetime="{{ request.created_at }}">{{ request.created_at|date:"M j, Y" }}</time></p>
+
+                    <details class="request-disclosure">
+                        <summary>View request</summary>
+                        <div class="request-disclosure-content">
+
+                        {% for outfit in request.outfits %}
+                            <section class="submitted-outfit">
+                            <h3>Outfit {{ outfit.position }}</h3>
+                            <p>{{ outfit.stitching_details|linebreaksbr }}</p>
+                            <p>Measurements: {{ outfit.profile_name }} · Saved {{ outfit.measurement_saved_at|date:"M j, Y" }}</p>
+                            <p>Style: {{ outfit.style_name|default:'No saved style' }}</p>
+                            </section>
+                        {% endfor %}
+                        {% if not request.outfits %}
+                            <p>{{ request.stitching_details|default:'No stitching description saved.'|linebreaksbr }}</p>
+                        {% endif %}
+                        <p>Fabric: {% if request.fabric_source == 'customer' %}Customer supplied{% else %}Tailor arranged{% endif %}</p>
+                        {% if request.pickup_address %}<p>Pickup address: {{ request.pickup_address|linebreaksbr }}</p>{% endif %}
+                        {% if request.pickup_phone %}<p>Pickup phone: {{ request.pickup_phone }}</p>{% endif %}
+                        {% if request.reference_image_path %}<p><a href="/reference-image/?request_id={{ request.request_id }}">View reference image</a></p>{% endif %}
+                        </div>
+                    </details>
+                    {% if not request.quotations %}
+                        <p class="request-pending">Your request is with the tailor. A quotation will appear here when it’s ready.</p>
+                    {% else %}
+                        <h3 class="quotation-section-title">Quotations</h3>
+                        <div class="quotation-list">
+                        {% for quotation in request.quotations %}
+                            <article class="quotation-card">
+                                <div class="quotation-details"><h4>Quotation #{{ quotation.quotation_id }}</h4>
+
+                                    {% if quotation.outfit_prices %}
+                                        <dl class="quotation-breakdown">
+                                            {% for line in quotation.outfit_prices %}
+                                                <dt>Outfit {{ line.position }} stitching</dt>
+                                                <dd>PKR {{ line.price|money }}</dd>
+                                            {% endfor %}
+                                            <dt>Pickup fee</dt>
+                                            <dd>PKR {{ quotation.pickup_fee|money }}</dd>
+                                        </dl>
+                                    {% endif %}
+                                    <p class="quotation-price">{% if quotation.outfit_prices %}Total: {% endif %}PKR {{ quotation.amount|money }}</p>
+                                    <p class="quotation-deadline">Delivery date: <time datetime="{{ quotation.deadline }}">{{ quotation.deadline|date:"M j, Y" }}</time></p>
+                                </div>
+                                {% if quotation.status != 'rejected' or request.request_status != 'declined' %}
+                                    <span class="quotation-status status-{{ quotation.status }}">{% if quotation.status == 'sent' %}Awaiting your response{% elif quotation.status == 'rejected' %}Declined{% else %}{{ quotation.status|human }}{% endif %}</span>
+                                {% endif %}
+
+                                {% if quotation.status == 'sent' and request.request_status == 'quoted' %}
+                                    <form class="quotation-actions" method="post" action="/customer/requests/?request_id={{ request.request_id }}#request-{{ request.request_id }}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="request_id" value="{{ request.request_id }}">
+                                        <input type="hidden" name="quotation_id" value="{{ quotation.quotation_id }}">
+                                        <div class="quotation-action-options">
+                                            <button type="submit" name="action" value="accepted">Accept quotation</button>
+                                        <details class="revision-disclosure">
+                                            <summary>Request revision</summary>
+                                            <div class="revision-fields">
+                                                <label for="revision-note-{{ quotation.quotation_id }}">What would you like changed? <span>(optional)</span></label>
+                                                <textarea id="revision-note-{{ quotation.quotation_id }}" name="revision_note" rows="3" maxlength="1000" placeholder="For example, could you reduce the pickup fee?"></textarea>
+                                                <button class="action-secondary" type="submit" name="action" value="revision_requested">Send revision request</button>
+                                            </div>
+                                        </details>
+                                            <details class="decline-disclosure">
+                                                <summary>Decline</summary>
+                                                <div class="revision-fields">
+                                                    <p>Declining closes this request</p>
+                                                    <button class="action-secondary" type="submit" name="action" value="rejected">Confirm decline</button>
+                                                </div>
+                                            </details>
+                                        </div>
+                                    </form>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                        </div>
+                    {% endif %}
+                </article>
+            {% endfor %}
+            </section>
+        {% endif %}
+        </main>
+    </div>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

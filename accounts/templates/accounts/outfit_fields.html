@@ -1,0 +1,27 @@
+{% load static shop %}
+<fieldset class="request-field" data-outfit>
+        <legend>Additional outfit</legend>
+        <label>Measurement profile
+            <select name="outfits[{{ key }}][version]" required>
+                <option value="">Choose a measurement profile</option>
+                {% for version in outfitVersions %}
+                    <option value="{{ version.version_id }}"{% if outfit.version == version.version_id %} selected{% else %}{% endif %}>{{ version.profile_name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Use a saved style (optional)
+            <select name="outfits[{{ key }}][style]">
+                <option value="">No saved style</option>
+                {% for style in styleProfiles %}
+                    <option value="{{ style.style_id }}"{% if outfit.style == style.style_id %} selected{% else %}{% endif %}>{{ style.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>What would you like stitched?
+            <textarea name="outfits[{{ key }}][details]" required maxlength="4000" rows="3">{{ outfit.details }}</textarea>
+        </label>
+        {% for error in outfit.itemErrors %}
+            <p class="request-inline-error" role="alert">{{ error }}</p>
+        {% endfor %}
+        <button type="button" class="outline-button" data-remove-outfit>Remove outfit</button>
+    </fieldset>

@@ -1,0 +1,73 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Manage alterations | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailor-navigation.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/tailor-alterations.css' %}">
+</head>
+<body class="tailor-alterations-page">
+    <a class="skip-link" href="#main">Skip to alteration requests</a>
+    <div class="tailor-dashboard-shell">
+        {% include "accounts/tailor_nav.html" %}
+        <main id="main" class="tailor-alterations-main">
+            {% if selectedAlterationId %}<a class="tailor-back-link" href="/tailor/alterations/">All alteration requests</a>{% endif %}
+            <header class="alterations-heading"><div><p class="alterations-eyebrow">Customer care</p><h1>Manage alterations</h1><p>Review fit requests and keep customers updated as adjustments are completed.</p></div><span class="alteration-count">{{ alterations|length }} {% if alterations|length == 1 %}request{% else %}requests{% endif %}</span></header>
+        {% if successMessage %}
+            <p class="alterations-alert alterations-success" role="status">{{ successMessage }}</p>
+        {% endif %}
+        {% if errors.form %}
+            <p class="alterations-alert alterations-error" role="alert">{{ errors.form }}</p>
+        {% endif %}
+
+        {% if not alterations %}
+            <section class="alterations-empty"><span aria-hidden="true">✓</span><h2>No alteration requests yet</h2><p>When a customer requests an adjustment for a delivered order, it will appear here.</p><a class="alterations-secondary-link" href="/tailor/orders/">View orders <span aria-hidden="true">→</span></a></section>
+        {% else %}
+            <section class="alteration-list" aria-label="Customer alteration requests">
+            {% for alteration in alterations %}
+                <article class="alteration-card">
+                    <header class="alteration-card-heading">
+                        <div class="alteration-card-icon" aria-hidden="true">✂</div>
+                        <div><p class="alterations-eyebrow">Alteration #{{ alteration.alteration_id }}</p><h2>{{ alteration.customer_name }}</h2><p>{{ alteration.garment_type }} <span aria-hidden="true">·</span> <a href="/tailor/orders/?order_id={{ alteration.order_id }}">Order ORD-{{ alteration.order_id|stringformat:"04d" }}</a></p></div>
+                        <span class="alteration-status status-{{ alteration.status }}">{{ alteration.status|human }}</span>
+                    </header>
+<div class="alteration-card-body"><h3>Requested adjustment</h3><p>{{ alteration.issue|linebreaksbr }}</p></div>
+
+                    {% if selectedAlterationId == None %}
+                        <a class="outline-button" href="/tailor/alterations/?alteration_id={{ alteration.alteration_id }}">Open alteration</a>
+                    {% endif %}
+                    {% if alteration.status != 'done' %}
+                        <form class="alteration-update-form" method="post" action="/tailor/alterations/">
+                            {% csrf_token %}
+                            <input type="hidden" name="alteration_id" value="{{ alteration.alteration_id }}">
+                            <label for="status-{{ alteration.alteration_id }}">Update status</label>
+                            <select id="status-{{ alteration.alteration_id }}" name="status" required>
+                                <option value="{{ alteration.status }}" selected>{{ alteration.status }} (no change)</option>
+                                {% if alteration.status == 'open' %}
+                                    <option value="in_progress">in progress</option>
+                                {% elif alteration.status == 'in_progress' %}
+                                    <option value="done">done</option>
+                                {% endif %}
+                            </select>
+                            {% if errors.status %}
+                                <p role="alert">{{ errors.status }}</p>
+                            {% endif %}
+                            <p class="alteration-status-hint">{% if alteration.status == 'open' %}Move to in progress when work begins.{% else %}Mark done when the alteration is complete.{% endif %}</p>
+                            <button class="alteration-save-button" type="submit">Save status <span aria-hidden="true">→</span></button>
+                        </form>
+                    {% else %}
+                        <p class="alteration-complete-note"><span aria-hidden="true">✓</span> This alteration is complete.</p>
+                    {% endif %}
+                </article>
+            {% endfor %}
+            </section>
+        {% endif %}
+        </main>
+    </div>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

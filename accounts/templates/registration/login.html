@@ -1,6 +1,53 @@
-<h1>NaapSetu sign in</h1>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Sign in</button>
-</form>
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/account.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="auth-page">
+    <a class="skip-link" href="#main">Skip to form</a>
+    <div class="auth-shell">
+        <aside class="auth-aside" aria-label="NaapSetu">
+            <a class="wordmark" href="/">NaapSetu</a>
+            <h2>Custom stitching.<br>Made simple.</h2>
+            <img src="{% static 'assets/images/home-hero.jpg' %}" alt="Golden brass scissors and measuring tape on navy fabric" width="1536" height="1024">
+        </aside>
+        <main id="main" class="auth-main">
+            <header>
+                <h1>Log in to NaapSetu</h1>
+                <p>Access your account to request quotes,<br>manage orders and more.</p>
+            </header>
+            {% if request.GET.account == "deactivated" %}<p role="alert">Your account is deactivated. Contact an administrator for help.</p>{% endif %}
+            {% if form.errors %}
+                <p role="alert" data-error-summary="skip">{{ form.non_field_errors|striptags|default:"Please enter a valid email address and password." }}</p>
+            {% endif %}
+            <form method="post" action="{% url 'login' %}" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next }}">
+                <div>
+                    <label for="email">Email address</label>
+                    <input id="email" name="username" type="email" maxlength="150" autocomplete="email"
+                        placeholder="Enter your email" required value="{{ form.username.value|default_if_none:'' }}"
+                        aria-invalid="{% if form.errors %}true{% else %}false{% endif %}">
+                </div>
+                <div>
+                    <label for="password">Password</label>
+                    <div class="password-field">
+                        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+                        <button class="password-toggle" type="button" data-toggle-password="password" aria-controls="password" aria-pressed="false" hidden>Show password</button>
+                    </div>
+                </div>
+                <button type="submit">Log in</button>
+            </form>
+            <p class="account-switch">New to NaapSetu? <a href="{% url 'register' %}">Sign up</a></p>
+        </main>
+    </div>
+    <script src="{% static 'assets/js/account.js' %}" defer></script>
+    <script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

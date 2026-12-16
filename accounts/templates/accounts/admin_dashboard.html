@@ -1,0 +1,66 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }} | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/admin-dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="admin-page">
+    <a class="skip-link" href="#main">Skip to admin content</a>
+    <div class="admin-shell">
+        {% include "accounts/admin_nav.html" %}
+
+        <main id="main" class="admin-main">
+            <header class="admin-heading">
+                <div><p class="admin-eyebrow">NaapSetu administration</p><h1>{{ title }}</h1><p>Welcome, {{ user.name }}. Review platform activity and account access.</p></div>
+            </header>
+
+            {% if view == 'overview' %}
+            <section class="admin-stats" aria-label="Platform totals">
+                <article class="admin-stat"><span class="admin-stat-icon" aria-hidden="true">♙</span><span><small>Total users</small><strong>{{ counts.total_users }}</strong></span></article>
+                <article class="admin-stat"><span class="admin-stat-icon" aria-hidden="true">♧</span><span><small>Total tailors</small><strong>{{ counts.total_tailors }}</strong></span></article>
+                <article class="admin-stat"><span class="admin-stat-icon" aria-hidden="true">✂</span><span><small>Active specializations</small><strong>{{ serviceCount }}</strong></span></article>
+            </section>
+            {% endif %}
+
+            <section class="admin-list-panel" aria-labelledby="admin-list-title">
+                <header class="admin-panel-heading"><div><p class="admin-eyebrow">Platform directory</p><h2 id="admin-list-title">{% if view == 'overview' %}Recent accounts{% else %}{{ title }}{% endif %}</h2></div><a href="/admin/account-access/">Manage account access <span aria-hidden="true">→</span></a></header>
+                <form class="admin-filters" method="get" action="/admin/dashboard/">
+                    <input type="hidden" name="view" value="{{ view }}">
+                    {% if view == 'overview' %}
+                        <label><span class="visually-hidden">Filter by role</span><select name="role"><option value="all"{% if roleFilter == 'all' %} selected{% endif %}>All roles</option><option value="customer"{% if roleFilter == 'customer' %} selected{% endif %}>Customer</option><option value="tailor"{% if roleFilter == 'tailor' %} selected{% endif %}>Tailor</option></select></label>
+                    {% endif %}
+                    {% if view != 'services' %}
+                        <label><span class="visually-hidden">Filter by status</span><select name="status"><option value="all"{% if statusFilter == 'all' %} selected{% endif %}>All statuses</option><option value="active"{% if statusFilter == 'active' %} selected{% endif %}>Active</option><option value="inactive"{% if statusFilter == 'inactive' %} selected{% endif %}>Inactive</option></select></label>
+                    {% endif %}
+                    <label class="admin-search"><span class="visually-hidden">Search</span><input type="search" name="q" value="{{ search }}" placeholder="{% if view == 'services' %}Search by shop, tailor, specialization, or city{% else %}Search by name or email{% endif %}" maxlength="150"></label>
+                    <button class="admin-filter-button" type="submit">Search</button>
+                    {% if view == 'overview' %}<a class="admin-view-all" href="/admin/dashboard/?view=customers">View customers</a>{% endif %}
+                </form>
+
+                {% if not rows %}
+                    <div class="admin-empty"><span aria-hidden="true">⌕</span><h3>No matching records</h3><p>Try changing the filters or search terms.</p></div>
+                {% elif view == 'services' %}
+                    <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th scope="col">Tailor / shop</th><th scope="col">Specialization</th><th scope="col">City</th><th scope="col">Pricing</th><th scope="col">Shop status</th></tr></thead><tbody>
+                    {% for row in rows %}<tr><td><strong>{{ row.shop_name }}</strong><small>{{ row.tailor_name }}</small></td><td><span class="admin-role">{{ row.garment_type }}</span></td><td>{{ row.city }}</td><td>Custom quotation per request</td><td><span class="admin-status {% if row.is_active == 1 %}is-active{% else %}is-inactive{% endif %}">{% if row.is_active == 1 %}Active{% else %}Inactive{% endif %}</span></td></tr>{% endfor %}
+                    </tbody></table></div>
+                {% elif view == 'tailors' %}
+                    <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th scope="col">Tailor / shop</th><th scope="col">Email</th><th scope="col">City</th><th scope="col">Specializations</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Account access</th></tr></thead><tbody>
+                    {% for row in rows %}<tr><td><strong>{{ row.name }}</strong><small>{{ row.shop_name|default:'Profile not created' }}</small></td><td>{{ row.email }}</td><td>{{ row.city|default:'—' }}</td><td>{{ row.specializations|default:'Not set' }}</td><td><span class="admin-status {% if row.is_active == 1 %}is-active{% else %}is-inactive{% endif %}">{% if row.is_active == 1 %}Active{% else %}Inactive{% endif %}</span></td><td><time datetime="{{ row.created_at }}">{{ row.created_at|date:"M j, Y" }}</time></td><td><a href="/admin/account-access/?user_id={{ row.user_id }}">Manage access</a></td></tr>{% endfor %}
+                    </tbody></table></div>
+                {% else %}
+                    <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Account access</th></tr></thead><tbody>
+                    {% for row in rows %}<tr><td><strong>{{ row.name }}</strong></td><td>{{ row.email }}</td><td><span class="admin-role">{{ row.role|capfirst }}</span></td><td><span class="admin-status {% if row.is_active == 1 %}is-active{% else %}is-inactive{% endif %}">{% if row.is_active == 1 %}Active{% else %}Inactive{% endif %}</span></td><td><time datetime="{{ row.created_at }}">{{ row.created_at|date:"M j, Y" }}</time></td><td><a href="/admin/account-access/?user_id={{ row.user_id }}">Manage access</a></td></tr>{% endfor %}
+                    </tbody></table></div>
+                {% endif %}
+            </section>
+            <p class="admin-access-note">Account activation and deactivation controls are available in <a href="/admin/account-access/">Manage account access</a>.</p>
+        </main>
+    </div>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

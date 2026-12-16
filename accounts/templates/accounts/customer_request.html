@@ -1,0 +1,207 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>New stitching request | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/customer.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/request.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="customer-page request-page">
+    <div class="customer-shell">
+        {% include "accounts/customer_nav.html" %}
+        <main class="customer-main request-main">
+            <header class="request-heading">
+                <div>
+                    <p class="eyebrow">Made for you</p>
+                    <h1>New stitching request</h1>
+                    <p>Share your requirements with a tailor and receive a quotation.</p>
+                </div>
+                <a class="request-back" href="/customer/requests/">← Requests &amp; quotes</a>
+            </header>
+
+            {% if successMessage %}
+                <p class="request-success" role="status">{{ successMessage }}</p>
+            {% endif %}
+            {% if errors.form %}
+                <p class="request-error-banner" role="alert">{{ errors.form }}</p>
+            {% endif %}
+
+            {% if not services %}
+                <section class="request-empty">
+                    <h2>No tailoring services are available right now</h2>
+                    <p>Browse the shops again later to see their latest services.</p>
+                    <a class="button" href="/customer/tailors/">Browse tailors</a>
+                </section>
+            {% elif not outfitVersions %}
+                <section class="request-empty">
+                    <h2>Add measurements before requesting a quote</h2>
+                    <p>Your tailor needs a measurement profile to prepare an accurate quotation.</p>
+                    <a class="button" href="/customer/measurements/">Create measurement profile</a>
+                </section>
+            {% else %}
+                <div class="request-layout">
+                    <section class="request-card request-form-card" aria-labelledby="request-form-title">
+                        <div class="request-card-heading">
+                            <div class="request-step">01</div>
+                            <div>
+                                <h2 id="request-form-title">Your stitching details</h2>
+                                <p>Choose a shop and service, then add your preferences.</p>
+                            </div>
+                        </div>
+
+                        {% if errors.service_id %}
+                            <p class="request-inline-error" role="alert">{{ errors.service_id }}</p>
+                        {% endif %}
+
+                        <form method="post" action="/customer/request/" class="request-form" enctype="multipart/form-data" novalidate>
+                            {% csrf_token %}
+                            <div class="request-field">
+                                <label for="tailor_id">Choose tailor <span class="field-required" aria-hidden="true">*</span><span class="visually-hidden"> (required)</span></label>
+                                <select id="tailor_id" name="tailor_id" required>
+                                    <option value="">Choose a shop</option>
+                                    {% for shop in shops %}
+                                        <option value="{{ shop.tailor_id }}"
+                                            data-shop-name="{{ shop.shop_name }}"
+                                            data-city="{{ shop.city }}"
+                                            data-address="{{ shop.address }}"
+                                            {% if selectedTailorId == shop.tailor_id %}selected{% endif %}>
+                                            {{ shop.shop_name }} · {{ shop.city }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="request-field">
+                                <label for="service_id">Tailoring specialization <span class="field-required" aria-hidden="true">*</span><span class="visually-hidden"> (required)</span></label>
+                                <select id="service_id" name="service_id" required>
+                                    <option value="">Choose tailoring specialization</option>
+                                    {% for shop in shops %}
+                                        <optgroup label="{{ shop.shop_name }} · {{ shop.city }}" data-tailor-id="{{ shop.tailor_id }}">
+                                            {% for serviceOption in shop.services %}
+
+                                                <option value="{{ serviceOption.service_id }}"
+                                                    data-tailor-id="{{ serviceOption.tailor_id }}"
+                                                    data-shop-name="{{ serviceOption.shop_name }}"
+                                                    data-city="{{ serviceOption.city }}"
+                                                    data-address="{{ serviceOption.address }}"
+                                                    data-garment="{{ serviceOption.garment_type }}"
+                                                    data-price="{{ serviceOption.base_price }}"
+                                                    data-days="{{ serviceOption.avg_days }}"
+                                                    {% if selectedServiceId == serviceOption.service_id %}selected{% endif %}>
+                                                    {{ serviceOption.garment_type }}
+                                                </option>
+                                            {% endfor %}
+                                        </optgroup>
+                                    {% endfor %}
+                                </select>
+                                {% if errors.service_id %}
+                                    <p class="request-inline-error" role="alert">{{ errors.service_id }}</p>
+                                {% endif %}
+                            </div>
+
+                            <div class="request-field">
+                                <label for="measurement_version_id">Measurement profile <span class="field-required" aria-hidden="true">*</span><span class="visually-hidden"> (required)</span></label>
+                                <select id="measurement_version_id" name="measurement_version_id" required>
+                                    <option value="">Choose a measurement profile</option>
+                                    {% for version in outfitVersions %}
+                                        <option value="{{ version.version_id }}"{% if formValues.measurement_version_id == version.version_id %} selected{% endif %}>
+                                            {{ version.profile_name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                {% if errors.measurement_version_id %}
+                                    <p class="request-inline-error" role="alert">{{ errors.measurement_version_id }}</p>
+                                {% endif %}
+                            </div>
+
+                            <div class="request-field">
+                                <label for="style_id">Use a saved style <span>(optional)</span></label>
+                                <select id="style_id" name="style_id">
+                                    <option value="">No style profile</option>
+                                    {% for styleProfile in styleProfiles %}
+                                        <option value="{{ styleProfile.style_id }}"{% if formValues.style_id == styleProfile.style_id %} selected{% endif %}>{{ styleProfile.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                {% if not styleProfiles %}
+                                    <p class="request-field-hint"><a href="/customer/styles/">Create a style profile</a> to reuse your preferences.</p>
+                                {% endif %}
+                                {% if errors.style_id %}
+                                    <p class="request-inline-error" role="alert">{{ errors.style_id }}</p>
+                                {% endif %}
+                            </div>
+
+                            <div class="request-field request-field-wide">
+                                <label for="stitching_details">What would you like stitched? <span class="field-required" aria-hidden="true">*</span><span class="visually-hidden"> (required)</span></label>
+                                <textarea name="stitching_details" id="stitching_details" maxlength="4000" rows="4" required placeholder="e.g. One kurta and one pair of trousers. Add any details specific to this request.">{{ formValues.stitching_details }}</textarea>
+                                <p class="request-field-hint">You can request a complete suit, one garment, or several pieces. No fixed garment list.</p>
+                                {% if errors.stitching_details %}<p role="alert" class="request-inline-error">{{ errors.stitching_details }}</p>{% endif %}
+                            </div>
+                            <div class="request-field request-field-wide">
+                                <div id="extra-outfits">{% for outfit in extraOutfits %}{% include "accounts/outfit_fields.html" with key=forloop.counter0 %}{% endfor %}</div>
+<template id="outfit-template">{% include "accounts/outfit_fields.html" with key="__KEY__" %}</template>
+<button type="button" id="add-outfit" class="outline-button" hidden>Add another outfit</button>
+                            </div>
+                            <div class="request-field request-field-wide request-fabric-note">
+                                <strong>You provide the fabric.</strong>
+                                <p class="request-field-hint">The tailor uses your address to quote a pickup fee and arranges collection after you accept.</p>
+                            </div>
+                            <div class="request-field request-field-wide">
+                                <label for="pickup_address">Pickup address</label>
+                                <textarea id="pickup_address" name="pickup_address" minlength="10" maxlength="500" rows="3" required placeholder="House or building, street, area, and city">{{ pickupAddress }}</textarea>
+                                {% if errors.pickup_address %}<p role="alert" class="request-inline-error">{{ errors.pickup_address }}</p>{% endif %}
+                            </div>
+                            <div class="request-field request-field-wide">
+                                <label for="pickup_phone">Pickup contact phone</label>
+                                <input id="pickup_phone" name="pickup_phone" type="tel" inputmode="numeric" autocomplete="tel-national" minlength="11" maxlength="11" pattern="03[0-9]{9}" required aria-describedby="pickup-phone-hint" value="{{ pickupPhone }}">
+                                <p id="pickup-phone-hint" class="request-field-hint">Enter 11 digits starting with 03, such as 03001234567. Your tailor can contact you about pickup.</p>
+                                {% if errors.pickup_phone %}<p role="alert" class="request-inline-error">{{ errors.pickup_phone }}</p>{% endif %}
+                            </div>
+                            <div class="request-field request-field-wide">
+                                <label for="reference_image">Upload a styling reference (optional)</label>
+                                <input type="file" id="reference_image" name="reference_image" accept="image/jpeg,image/png,image/webp">
+                                <p class="request-field-hint">JPG, PNG, or WebP, up to 5 MB. Shared privately with the selected tailor.</p>
+                                {% if errors.reference_image %}<p role="alert" class="request-inline-error">{{ errors.reference_image }}</p>{% endif %}
+                            </div>
+
+                            <div class="request-field request-field-wide request-sharing">
+                                <label class="request-sharing-label">
+                                    <input type="checkbox" name="share_measurements" value="1" required aria-describedby="measurement-sharing-help{% if errors.share_measurements %} measurement-sharing-error{% endif %}"{% if shareMeasurements %} checked{% endif %}>
+                                    <span>Allow this shop to view the selected measurements <span class="field-required" aria-hidden="true">*</span></span>
+                                </label>
+                                <p class="request-field-hint" id="measurement-sharing-help">The tailor needs the selected measurements to make your outfits. You can revoke access in <a href="/customer/permissions/">Measurement sharing permissions</a> once active orders using them are delivered.</p>
+                                {% if errors.share_measurements %}<p id="measurement-sharing-error" role="alert" class="request-inline-error">{{ errors.share_measurements }}</p>{% endif %}
+                            </div>
+
+                            <button class="request-submit" type="submit">Send request <span aria-hidden="true">→</span></button>
+                        </form>
+                    </section>
+
+                    <aside class="request-summary" aria-labelledby="request-summary-title" aria-live="polite">
+                        <img src="{% static 'assets/images/fabric-kurtas.jpg' %}" alt="Dark tailoring fabric and measuring tape" width="960" height="640">
+                        <div class="request-summary-body">
+                            <p class="eyebrow">Your request</p>
+                            <h2 id="request-summary-title">Request summary</h2>
+                            <dl>
+                                <div><dt>Shop</dt><dd id="summary-shop-name">{% if service %}{{ service.shop_name }}{% else %}Choose a tailor{% endif %}</dd></div>
+                                <div><dt>Location</dt><dd id="summary-shop-location">{% if service %}{{ service.city }}{% else %}—{% endif %}</dd></div>
+                                <div><dt>Address</dt><dd id="summary-shop-address">{% if service %}{{ service.address }}{% else %}—{% endif %}</dd></div>
+                                <div><dt>Service</dt><dd id="summary-garment">{% if service %}{{ service.garment_type }}{% else %}Choose a service{% endif %}</dd></div>
+                                <div><dt>Pricing</dt><dd id="summary-price">Custom quotation</dd></div>
+                                <div><dt>Completion</dt><dd id="summary-days">Specified in quotation</dd></div>
+                            </dl>
+                            <p class="request-summary-note"><span aria-hidden="true">ⓘ</span> Sending a request does not create an order. You can review the tailor’s quotation before accepting it.</p>
+                        </div>
+                    </aside>
+                </div>
+            {% endif %}
+        </main>
+    </div>
+    <script src="{% static 'assets/js/request.js' %}" defer></script>
+    <script src="{% static 'assets/js/request-outfits.js' %}" defer></script>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{% load static shop %}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Measurement Passport | NaapSetu</title><link rel="stylesheet" href="{% static 'assets/css/site.css' %}"><link rel="stylesheet" href="{% static 'assets/css/customer.css' %}"><link rel="stylesheet" href="{% static 'assets/css/measurements.css' %}">    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="customer-page"><a class="skip-link" href="#main">Skip to measurements</a><div class="customer-shell">
+{% include "accounts/customer_nav.html" %}
+<main id="main" class="customer-main passport-main">
+<header class="passport-header"><div><h1>Measurement Passport</h1><p>View and update your current measurements.</p></div><label class="unit-picker">Unit <select name="unit" form="passport-form" id="measurement-unit"><option value="cm" {% if displayUnit == 'cm' %}selected{% else %}{% endif %}>cm</option><option value="inch" {% if displayUnit == 'inch' %}selected{% else %}{% endif %}>inch</option></select></label></header>
+{% if successMessage %}<p role="status">{{ successMessage }}</p>{% endif %}
+{% if errors.form %}<p role="alert">{{ errors.form }}</p>{% endif %}
+<div class="passport-grid">
+<aside class="passport-panel saved-profiles" aria-label="Saved measurement profiles"><div class="panel-heading"><h2>Saved profiles</h2><a href="?new=1" aria-label="Create a measurement profile">+</a></div>
+{% if not profiles %}<p class="panel-note">No profiles yet. Create your first one.</p>{% endif %}
+{% for profile in profiles %}<a class="profile-link" href="?profile={{ profile.profile_id }}" {% if not isCreating and selectedProfile.profile_id == profile.profile_id %}aria-current="page"{% else %}{% endif %}><strong>{{ profile.profile_name }}</strong><span class="profile-chevron" aria-hidden="true">›</span></a>{% endfor %}
+</aside>
+<section class="passport-panel measurements-editor" aria-label="Measurement editor">
+{% if not isCreating %}
+<div class="editor-heading"><h2>Profile: {{ selectedProfile.profile_name }}</h2>{% if selectedVersion %}<p class="panel-note">Last updated · {{ selectedVersion.created_at|date:"M j, Y" }}</p>{% endif %}</div>
+{% else %}<h2>Create a profile</h2>{% endif %}
+<form id="passport-form" method="post" action="/customer/measurements/" novalidate>
+{% csrf_token %}<input type="hidden" name="action" value="{% if isCreating %}create_profile{% else %}add_version{% endif %}">
+{% if isCreating %}
+<div class="profile-basics"><div><label for="profile-name">Profile name</label><input id="profile-name" name="profile_name" maxlength="80" required value="{{ formValues.profile_name }}" placeholder="e.g. Personal">{% if errors.profile_name %}<p role="alert">{{ errors.profile_name }}</p>{% endif %}</div><div><label for="profile-gender">Category</label><select id="profile-gender" name="gender" required><option value="">Choose one</option><option value="female" {% if formValues.gender == 'female' %}selected{% else %}{% endif %}>Female</option><option value="male" {% if formValues.gender == 'male' %}selected{% else %}{% endif %}>Male</option></select>{% if errors.gender %}<p role="alert">{{ errors.gender }}</p>{% endif %}</div></div>
+{% else %}<input type="hidden" name="profile_id" value="{{ selectedProfile.profile_id }}">{% endif %}
+<p class="panel-note" id="measurement-help">Enter a name and value for each measurement. Up to 30 per profile.</p>
+{% if errors.measurements %}<p role="alert">{{ errors.measurements }}</p>{% endif %}
+<div class="measurement-rows">
+{% for measurement in inputRows %}
+<div class="measurement-row" {% if forloop.counter0 >= visible %}data-extra-row{% endif %}>
+<div><label for="measurement-name-{{ forloop.counter0 }}">Measurement name</label><input id="measurement-name-{{ forloop.counter0 }}" name="measurement_names[]" maxlength="50" value="{{ measurement.name }}" placeholder="e.g. Chest" aria-describedby="measurement-help"></div>
+<div><label for="measurement-value-{{ forloop.counter0 }}">Value (<span data-unit-label>{{ displayUnit }}</span>)</label><input id="measurement-value-{{ forloop.counter0 }}" name="measurement_values[]" type="number" min="0.01" max="999.99" step="0.01" value="{{ measurement.value_cm }}" inputmode="decimal" data-measurement-value></div>
+<button class="remove-measurement" type="button" aria-label="Remove measurement row {{ forloop.counter }}" hidden>×</button>
+</div>
+{% endfor %}
+</div>
+<button type="button" id="add-measurement" class="small-button" hidden>+ Add measurement</button><p id="measurement-row-status" role="status" aria-live="polite" hidden></p>
+{% if not isCreating %}
+<p class="panel-note" id="measurement-save-help">These changes apply to future stitching requests. For an outfit already in progress, open the order and choose <strong>Request alteration</strong> when available. <a class="outline-button" href="/customer/orders/">View orders</a></p>
+{% endif %}
+<button type="submit" class="save-measurements"{% if isCreating %}{% else %} aria-describedby="measurement-save-help"{% endif %}>{% if isCreating %}Create profile{% else %}Save measurements{% endif %}</button>
+</form></section>
+<aside class="passport-panel sharing-panel"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6zM8 12l3 3 5-6"/></svg>Sharing permissions</h2><p>Control which tailors can view this profile.</p>
+{% if isCreating %}<p class="panel-note">Save the profile first to manage sharing.</p>{% elif not permissions %}<p class="panel-note">Not shared with any tailor.</p>{% else %}<ul>{% for permission in permissions %}<li><span class="shared-check" aria-hidden="true">✓</span>{{ permission.shop_name }}</li>{% endfor %}</ul>{% endif %}
+<a class="outline-button" href="/customer/permissions/">Manage sharing</a><p class="panel-note">Access stays active while an order using this profile is unfinished.</p></aside>
+</div></main></div><script src="{% static 'assets/js/measurements.js' %}" defer></script><script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body></html>

@@ -185,7 +185,7 @@ class RequestOutfits(models.Model):
     request = models.ForeignKey(OrderRequests, models.DO_NOTHING)
     position = models.PositiveSmallIntegerField()
     measurement_version = models.ForeignKey(MeasurementVersions, models.DO_NOTHING)
-    style = models.ForeignKey('StyleProfiles', models.DB_SET_NULL, blank=True, null=True)
+    style = models.ForeignKey('StyleProfiles', models.SET_NULL, blank=True, null=True)
     stitching_details = models.TextField()
 
     class Meta:

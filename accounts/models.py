@@ -1,12 +1,17 @@
 import bcrypt
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
+from django.utils import timezone
 
 
 class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
         if not email:
             raise ValueError("An email address is required.")
+        extra_fields.setdefault("is_active", True)
+        extra_fields.setdefault("must_change_password", False)
+        extra_fields.setdefault("sign_in_tracking_started", True)
+        extra_fields.setdefault("created_at", timezone.now())
         user = self.model(
             email=self.normalize_email(email),
             **extra_fields,
@@ -69,9 +74,11 @@ class User(AbstractBaseUser):
 
     def check_password(self, raw_password):
         if self.password.startswith("$2y$"):
+            if raw_password is None:
+                return False
             php_hash = self.password.replace("$2y$", "$2b$", 1)
             return bcrypt.checkpw(
-                raw_password.encode("utf-8"),
+                raw_password.encode("utf-8")[:72],
                 php_hash.encode("utf-8"),
             )
         return super().check_password(raw_password)

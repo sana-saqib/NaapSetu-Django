@@ -1,0 +1,119 @@
+{% load static shop %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Style profiles | NaapSetu</title>
+    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/customer.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/usability.css' %}">
+</head>
+<body class="customer-page styles-page">
+    <a class="skip-link" href="#main">Skip to style profiles</a>
+    <div class="customer-shell">
+        {% include "accounts/customer_nav.html" %}
+        <main id="main" class="customer-main styles-main">
+            <header class="styles-heading">
+                <div>
+                    <p class="eyebrow">Your signature details</p>
+                    <h1>Style Profiles</h1>
+                    <p>Save the details you love and reuse them with your next stitching request.</p>
+                </div>
+                <details class="style-create" id="create-style" {% if showStyleForm %}open{% else %}{% endif %}>
+                    <summary class="button">{% if editId == None %}＋ Add style{% else %}Edit style{% endif %}</summary>
+                    <div class="style-form-panel">
+                        <h2>{% if editId == None %}Create a style profile{% else %}Edit style profile{% endif %}</h2>
+                        {% if errors.form %}
+                            <p class="style-alert" role="alert">{{ errors.form }}</p>
+                        {% endif %}
+                        {% if errors.preferences %}
+                            <p class="style-alert" role="alert">{{ errors.preferences }}</p>
+                        {% endif %}
+                        <form method="post" action="/customer/styles/" novalidate>
+                            {% csrf_token %}
+                            {% if editId %}
+                                <input type="hidden" name="style_id" value="{{ editId }}">
+                                <p>Requests linked to this profile may show the updated style.</p>
+                            {% endif %}
+                            <div class="style-field style-field-wide">
+                                <label for="name">Profile name</label>
+                                <input id="name" name="name" type="text" maxlength="80" required value="{{ formValues.name }}" placeholder="e.g. Everyday Kurta">
+                                {% if errors.name %}<p class="style-alert" role="alert">{{ errors.name }}</p>{% endif %}
+                            </div>
+                            <h3 class="style-field-wide">Upper garment preferences</h3>
+                            {% for field, options in choices.items %}
+                                {% if field == 'leg_cut' %}
+                                    <div class="style-field">
+                                        <label for="embroidery">Embroidery preference</label>
+                                        <input id="embroidery" name="embroidery" type="text" maxlength="120" value="{{ formValues.embroidery }}" placeholder="e.g. Simple cuffs">
+                                        {% if errors.embroidery %}<p class="style-alert" role="alert">{{ errors.embroidery }}</p>{% endif %}
+                                    </div>
+                                    <h3 class="style-field-wide">Trouser preferences (optional)</h3>
+                                {% endif %}
+                                <div class="style-field">
+                                    <label for="{{ field }}">{{ field|human }}</label>
+                                    <select id="{{ field }}" name="{{ field }}">
+                                        <option value="">No preference</option>
+                                        {% for option in options %}
+                                            <option value="{{ option }}"{% if formValues|lookup:field == option %} selected{% else %}{% endif %}>{{ option }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    {% if errors|lookup:field %}<p class="style-alert" role="alert">{{ errors|lookup:field }}</p>{% endif %}
+                                </div>
+                            {% endfor %}
+                            <div class="style-field style-field-wide">
+                                <label for="other_notes">Additional details <span>(optional)</span></label>
+                                <textarea id="other_notes" name="other_notes" maxlength="1000" rows="3" placeholder="Any other details for the tailor">{{ formValues.other_notes }}</textarea>
+                                {% if errors.other_notes %}<p class="style-alert" role="alert">{{ errors.other_notes }}</p>{% endif %}
+                            </div>
+                            <button type="submit">{% if editId == None %}Save style profile{% else %}Save changes{% endif %}</button>
+                            {% if editId %}<a class="ui-secondary-action" href="/customer/styles/">Cancel</a>{% endif %}
+                        </form>
+                    </div>
+                </details>
+            </header>
+
+            {% if successMessage %}
+                <p class="style-success" role="status">{{ successMessage }}</p>
+            {% endif %}
+
+            <section class="style-gallery" aria-label="Saved style profiles">
+                {% if not styleProfiles %}
+                    <div class="style-empty">
+                        <span class="style-empty-mark" aria-hidden="true">✂</span>
+                        <h2>Your style collection starts here</h2>
+                        <p>Create a profile to save preferences for upper garments and trousers for future requests.</p>
+                    </div>
+                {% else %}
+
+                    {% for styleProfile in styleProfiles %}
+
+                        <article class="style-card">
+                            <img class="style-card-image" src="{% static styleProfile.image %}" alt="Fabric detail for {{ styleProfile.name }}" loading="lazy" width="720" height="480">
+                            <div class="style-card-content">
+                                <h2>{{ styleProfile.name }}</h2>
+                                {% if styleProfile.preferences %}
+                                    <ul class="style-preferences">
+                                        {% for preference, value in styleProfile.preferences.items %}
+                                            <li>
+                                                <span class="preference-label">{{ preference|human }}:</span>
+                                                {{ value }}
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <p class="style-card-empty">No preferences saved.</p>
+                                {% endif %}
+                                <a class="ui-secondary-action" href="/customer/styles/?edit={{ styleProfile.style_id }}#create-style">Edit style</a>
+                            </div>
+                        </article>
+                    {% endfor %}
+                {% endif %}
+            </section>
+        </main>
+    </div>
+<script src="{% static 'assets/js/usability.js' %}" defer></script>
+</body>
+</html>
